@@ -1,6 +1,8 @@
 import { getProgress, getPreferences, setFavoriteIdea, setPlayerName, setSoundPreference } from "./core/storage.js";
 import { createSoundPlayer } from "./core/sound.js";
 import { games } from "./games/index.js";
+import { drawCover } from "./games/dragon-cave/art.js";
+import { renderLeaderboard } from "./games/dragon-cave/board.js";
 
 const app = document.querySelector("#app");
 const sound = createSoundPlayer(() => getPreferences().sound);
@@ -37,6 +39,7 @@ function renderHome(focusId) {
   const progress = getProgress();
   const preferences = getPreferences();
   const hasStarBadge = progress.achievements.includes("star-friend");
+  const hasDragonBadge = progress.achievements.includes("dragon-friend");
   const favorite = ideas.find((idea) => idea.id === preferences.idea);
 
   app.innerHTML = `
@@ -50,15 +53,29 @@ function renderHome(focusId) {
           </div>
         </div>
         <div class="header-actions">
+          <a class="control-button board-shortcut" href="?page=leaderboard" aria-label="Таблиця рекордів" title="Таблиця рекордів"><span aria-hidden="true">🏆</span></a>
           ${iconButton({ label: "Ім’я гравця", icon: "👤", id: "player-settings" })}
           ${soundButton(preferences.sound, "home-sound")}
         </div>
       </header>
 
       <main class="arcade-main">
-        <section class="mission-comic" aria-labelledby="mission-title">
+        <section class="mission-comic mission-comic--dragon" aria-labelledby="dragon-mission-title">
           <div class="mission-copy">
             <p class="mission-kicker" id="welcome-player"></p>
+            <h2 id="dragon-mission-title">Драконяча<br /> печера</h2>
+            <p class="mission-description">Збери яйця й зігрій дракончиків!</p>
+          </div>
+          <div class="mission-art" aria-hidden="true">
+            <canvas id="dragon-cover" width="960" height="660"></canvas>
+          </div>
+          <button class="mission-link" type="button" data-game="dragon-cave" aria-label="Грати в Драконячу печеру">
+            <span class="play-button"><span aria-hidden="true">▶</span> Грати</span>
+          </button>
+        </section>
+
+        <section class="mission-comic mission-comic--patrol" aria-labelledby="mission-title">
+          <div class="mission-copy">
             <h2 id="mission-title">Зоряний<br /> патруль</h2>
             <p class="mission-description">Злови 8 зірок і засвіти нічне місто!</p>
           </div>
@@ -80,6 +97,13 @@ function renderHome(focusId) {
                 <p>${hasStarBadge ? "Ти вже засвітив нічне місто!" : "Збери 8 зірок, щоб додати наліпку."}</p>
               </div>
             </div>
+            <div class="sticker-row">
+              <span class="sticker-stamp ${hasDragonBadge ? "sticker-stamp--earned" : ""}" aria-hidden="true">${hasDragonBadge ? "🐉" : "🥚"}</span>
+              <div>
+                <h3>Друг драконів</h3>
+                <p>${hasDragonBadge ? "Дракончики вже гріються біля багаття!" : "Допоможи вилупитися хоча б одному дракончику."}</p>
+              </div>
+            </div>
           </section>
 
           <section class="club-panel idea-panel" aria-labelledby="ideas-title">
@@ -95,9 +119,12 @@ function renderHome(focusId) {
     </div>`;
 
   document.querySelector("#welcome-player").textContent = preferences.playerName ? `Привіт, ${preferences.playerName}!` : "Час для пригод!";
+  drawCover(document.querySelector("#dragon-cover"));
   document.querySelector("#home-sound").addEventListener("click", toggleSound);
   document.querySelector("#player-settings").addEventListener("click", showPlayerSettings);
-  document.querySelector("[data-game='star-garden']").addEventListener("click", () => openGame("star-garden"));
+  for (const button of document.querySelectorAll("[data-game]")) {
+    button.addEventListener("click", () => openGame(button.dataset.game));
+  }
 
   const ideaButtons = document.querySelectorAll("[data-idea]");
   for (const button of ideaButtons) {
@@ -184,7 +211,12 @@ function openGame(gameId) {
 }
 
 function returnToClub() {
-  renderHome("[data-game='star-garden']");
+  const url = new URL(location.href);
+  if (url.searchParams.has("game")) {
+    url.searchParams.delete("game");
+    history.replaceState(null, "", url);
+  }
+  renderHome(`[data-game='${activeGame.id}']`);
 }
 
 async function mountActiveGame() {
@@ -227,7 +259,7 @@ function pauseGame() {
     <form method="dialog">
       <p class="modal-card__emoji" aria-hidden="true">🌙</p>
       <h2 id="pause-title">Перепочинок</h2>
-      <p>Зірки зачекають на тебе.</p>
+      <p>${game.id === "dragon-cave" ? "Дракон зачекає на тебе." : "Зірки зачекають на тебе."}</p>
       <button class="primary-button" type="submit" autofocus>▶ Далі грати</button>
     </form>`;
   pauseDialog = dialog;
@@ -242,9 +274,14 @@ function pauseGame() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && document.querySelector(".tap-star, .star-milestone:not(:empty)")) pauseGame();
+  const playing = ".tap-star, .star-milestone:not(:empty), [data-cave-phase='playing'], [data-cave-phase='finale']";
+  if (document.hidden && document.querySelector(playing)) pauseGame();
 });
-renderHome();
+const route = new URLSearchParams(location.search);
+const linkedGame = route.get("game");
+if (route.get("page") === "leaderboard") renderLeaderboard(app, Number(route.get("seconds")));
+else if (games.some(({ id }) => id === linkedGame)) openGame(linkedGame);
+else renderHome();
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));

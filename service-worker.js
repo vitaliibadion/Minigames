@@ -1,5 +1,6 @@
 const CACHE_PREFIX = "our-little-arcade-";
-const CACHE = CACHE_PREFIX + "v2";
+const CACHE = CACHE_PREFIX + "v4";
+const LOCAL_PREVIEW = ["localhost", "127.0.0.1", "[::1]"].includes(self.location.hostname);
 const ASSETS = [
   "./",
   "./index.html",
@@ -10,9 +11,16 @@ const ASSETS = [
   "./core/storage.js",
   "./core/sound.js",
   "./games/index.js",
+  "./games/dragon-cave/art.js",
+  "./games/dragon-cave/board.js",
+  "./games/dragon-cave/game.js",
+  "./games/dragon-cave/records.js",
+  "./games/dragon-cave/round.js",
+  "./games/dragon-cave/dragon-cave.css",
   "./games/star-garden/star-garden.js",
   "./games/star-garden/star-garden.css",
   "./assets/comic-patrol.webp",
+  "./assets/dragon-rainbow.webp",
   "./assets/icons/icon.svg",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
@@ -20,19 +28,20 @@ const ASSETS = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+  const ready = LOCAL_PREVIEW ? Promise.resolve() : caches.open(CACHE).then((cache) => cache.addAll(ASSETS));
+  event.waitUntil(ready.then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && (LOCAL_PREVIEW || key !== CACHE)).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET" || !event.request.url.startsWith(self.registration.scope)) return;
+  if (LOCAL_PREVIEW || event.request.method !== "GET" || !event.request.url.startsWith(self.registration.scope)) return;
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const cached = await cache.match(event.request);

@@ -31,10 +31,22 @@ export function saveGameResult(gameId, score, achievement) {
 }
 
 export function getPreferences() {
-  const stored = read(PREFERENCES_KEY, {});
-  return { sound: stored.sound !== false };
+  const stored = read(PREFERENCES_KEY, {}) ?? {};
+  return {
+    sound: stored.sound !== false,
+    playerName: typeof stored.playerName === "string" ? stored.playerName : "",
+    idea: typeof stored.idea === "string" ? stored.idea : "",
+  };
 }
 
 export function setSoundPreference(sound) {
-  write(PREFERENCES_KEY, { sound: Boolean(sound) });
+  write(PREFERENCES_KEY, { ...getPreferences(), sound: Boolean(sound) });
+}
+
+export function setPlayerName(playerName) {
+  write(PREFERENCES_KEY, { ...getPreferences(), playerName: playerName.trim().slice(0, 24) });
+}
+
+export function setFavoriteIdea(idea) {
+  write(PREFERENCES_KEY, { ...getPreferences(), idea });
 }

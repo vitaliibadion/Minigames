@@ -2,8 +2,10 @@ export function createSoundPlayer(isEnabled) {
   let context;
 
   function tone(frequency, duration, delay = 0, type = "sine", volume = 0.07) {
-    if (!isEnabled()) return;
-    context ??= new (window.AudioContext || window.webkitAudioContext)();
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!isEnabled() || !Audio) return;
+    context ??= new Audio();
+    if (context.state === "suspended") context.resume().catch(() => {});
     const oscillator = context.createOscillator();
     const gain = context.createGain();
     const startsAt = context.currentTime + delay;
@@ -27,10 +29,11 @@ export function createSoundPlayer(isEnabled) {
         tone(440, 0.09, 0, "sine", 0.045);
       }
     },
-    speak(message) {
+    speak(message, language) {
       if (!isEnabled() || !("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(message);
+      if (language) utterance.lang = language;
       utterance.rate = 0.9;
       utterance.pitch = 1.15;
       window.speechSynthesis.speak(utterance);

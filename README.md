@@ -4,8 +4,9 @@ A zero-cost, child-friendly mini-game platform for a father and son to imagine, 
 
 ## What is included
 
-- A colorful, touch-first arcade home screen with minimal reading.
-- **Star Garden**, a forgiving demonstration game with large touch targets, audio cues, pause/restart/home controls, unlimited retries, and a joyful finish.
+- **Комікс-клуб**, a Ukrainian comic-style arcade with a large illustrated play card, a sticker shelf, and an idea workshop.
+- **Зоряний патруль** (originally Star Garden), a forgiving demonstration game with large touch targets, audio cues, pause/restart/home controls, and an untimed star hunt.
+- An optional player name and favorite game idea saved only on the current device. Open the person icon to add or clear the name.
 - Local-only saved preferences, play counts, best scores, and achievements. No personal data, analytics, ads, accounts, or external requests.
 - Progressive Web App metadata and offline caching, so the arcade can be added to an iPad Home Screen.
 - A modular game registry for adding games without redesigning the platform.
@@ -31,7 +32,7 @@ npm run check
 1. Create a folder under `games/<game-id>/` containing its JavaScript and CSS.
 2. Export a `mount(container, tools)` function that returns a cleanup function.
 3. Add the game to `games/index.js` with a dynamic `load()` import.
-4. Add its artwork and play button to the library in `app.js`.
+4. Add its artwork and play button to the library in `app.js` and include it in the Pages package if it lives outside an existing asset directory.
 5. Add new files to the offline asset list in `service-worker.js` and bump the cache version.
 
 Shared browser storage and sound helpers live in `core/`. Every game receives the shared sound player and should use the consistent host toolbar for home, restart, pause, and sound.

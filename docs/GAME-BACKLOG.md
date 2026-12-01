@@ -1,14 +1,14 @@
 # Game backlog
 
-## Star Garden
+## Зоряний патруль (Star Garden)
 
 ### Implemented
 
-- Large tap targets that move around a friendly night sky.
+- Large stars that stay in place until tapped, with a new position for each star.
 - Visual, synthesized sound, and optional spoken instructions.
 - Shared home, restart, pause, and sound controls.
 - Unlimited time and retries with no punishment for missed stars.
-- Confetti, a victory message, and the **Star Friend** badge.
+- Encouragement along the way, confetti, and the **Друг зірок** sticker.
 - Saved play count and best score.
 
 ### Ideas to ask the creative director about

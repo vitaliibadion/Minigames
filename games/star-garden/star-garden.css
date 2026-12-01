@@ -19,7 +19,8 @@
     radial-gradient(circle at 85% 43%, white 0 2px, transparent 3px),
     radial-gradient(circle at 42% 72%, rgba(255,255,255,0.8) 0 2px, transparent 3px),
     radial-gradient(circle at 23% 82%, #fff2a8 0 2px, transparent 3px),
-    linear-gradient(160deg, #4337ac 0%, #211b67 58%, #151044 100%);
+    radial-gradient(circle, #718bd65c 1px, transparent 1.4px) 0 0 / 15px 15px,
+    linear-gradient(160deg, #3e59ab 0%, #252963 58%, #151d48 100%);
 }
 
 .star-game__sky::before {
@@ -84,6 +85,49 @@
 
 .star-score strong { font-size: 1.35rem; }
 
+.star-meter {
+  position: absolute;
+  top: calc(var(--safe-top) + 77px);
+  right: var(--safe-right);
+  display: flex;
+  gap: 5px;
+  padding: 9px;
+  border: 2px solid #fff9db;
+  border-radius: 12px;
+  background: #111a3d;
+}
+
+.star-meter i {
+  width: clamp(8px, 1.7vw, 18px);
+  height: 13px;
+  background: #53609a;
+  border-radius: 3px;
+}
+
+.star-meter .is-lit { background: var(--yellow); }
+
+.star-milestone {
+  position: absolute;
+  z-index: 20;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: max(12px, env(safe-area-inset-left));
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin-inline: auto;
+  padding: 6px 12px;
+  color: var(--ink);
+  background: var(--mint);
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: var(--lift);
+  font-weight: 850;
+  text-align: center;
+  pointer-events: none;
+}
+
+.star-milestone:empty { padding: 0; border: 0; box-shadow: none; }
+
 .star-guide,
 .star-celebration {
   position: absolute;
@@ -94,17 +138,12 @@
   padding: clamp(28px, 5vw, 46px);
   color: var(--ink);
   text-align: center;
-  background: rgba(255, 253, 248, 0.96);
+  background: var(--paper);
   border: 4px solid var(--ink);
-  border-radius: 38px;
-  box-shadow: 0 16px 0 rgba(13, 9, 53, 0.33), 0 26px 70px rgba(9, 6, 43, 0.32);
+  border-radius: 24px;
+  box-shadow: 6px 8px 0 #111a3d, 0 26px 70px rgba(9, 6, 43, 0.32);
   transform: translate(-50%, -50%);
   transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-.star-guide--hidden {
-  opacity: 0;
-  transform: translate(-50%, -46%) scale(0.96);
 }
 
 .star-guide__hero {
@@ -175,6 +214,8 @@
   position: absolute;
   z-index: 15;
   display: grid;
+  left: clamp(60px, var(--star-x), calc(100% - 60px));
+  top: clamp(178px, var(--star-y), calc(100% - 73px));
   width: var(--star-size);
   height: var(--star-size);
   padding: 0;
@@ -200,17 +241,8 @@
   animation: star-caught 0.42s ease-in forwards;
 }
 
-.tap-star--drift {
-  pointer-events: none;
-  animation: star-drift 0.4s ease-in forwards;
-}
-
 @keyframes star-caught {
   to { scale: 1.7; rotate: 50deg; opacity: 0; }
-}
-
-@keyframes star-drift {
-  to { translate: 0 -40px; scale: 0.65; opacity: 0; }
 }
 
 .sparkle {
@@ -234,8 +266,15 @@
 }
 
 .star-celebration {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  margin: 0;
+  max-height: calc(100% - 36px);
+  overflow: visible;
   animation: celebration-pop 0.55s cubic-bezier(.2, 1.5, .45, 1) both;
 }
+
+.star-celebration::backdrop { background: #111a3d4d; }
 
 .star-celebration__badge {
   margin-top: -88px;
@@ -279,4 +318,10 @@
   .star-guide__hero { position: absolute; left: -115px; top: 50%; margin: 0; transform: translateY(-50%); }
   .star-celebration__badge { position: absolute; left: -115px; top: 50%; margin: 0; transform: translateY(-50%); }
   .star-guide__buttons, .star-celebration__actions { margin-top: 15px; }
+}
+
+@media (max-height: 420px) {
+  .star-score { top: auto; bottom: var(--safe-bottom); }
+  .star-meter { top: auto; bottom: var(--safe-bottom); }
+  .tap-star { top: clamp(120px, var(--star-y), calc(100% - 80px)); }
 }

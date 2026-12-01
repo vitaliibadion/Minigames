@@ -1,0 +1,16 @@
+{
+  "name": "our-little-arcade",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A zero-cost, child-friendly family mini-game platform.",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check app.js && node --check core/progress.js && node --check core/storage.js && node --check core/sound.js && node --check games/star-garden/star-garden.js",
+    "icons": "node scripts/generate-icons.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

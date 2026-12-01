@@ -15,33 +15,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  test:
+  package:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Run checks
         run: npm test && npm run check
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Collect arcade files
+        run: |
+          mkdir -p "$RUNNER_TEMP/arcade"
+          cp -R index.html styles.css app.js manifest.webmanifest service-worker.js assets core games "$RUNNER_TEMP/arcade/"
+      - name: Upload static site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/arcade
 
   deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    needs: test
+    needs: package
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-      - name: Upload static site
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

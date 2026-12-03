@@ -8,8 +8,9 @@ A zero-cost, child-friendly mini-game platform for a father and son to imagine, 
 - **Зоряний патруль** (originally Star Garden), a forgiving demonstration game with large touch targets, audio cues, pause/restart/home controls, and an untimed star hunt.
 - **Драконяча печера**, a timed egg hunt with four dragon colors and an animated campfire finale. Enter a player name to track on-device records and rewards separately for 30- and 60-second rounds. Open the game with `?game=dragon-cave` or the leaderboard with `?page=leaderboard`.
 - **Танчики**, a top-down toy arena with automatic fire, one-finger horizontal dragging, three difficulties and three levels with different bosses. Catch falling weapons like the laser, a 10-second shield, and a perk that slows rivals. Open it with `?game=tanks`. Left/right arrows or A and D also work.
+- **Car Logo Challenge**, a 60-second English listening quiz with four logo choices, a searchable A–Z learning catalog with 435 real logos, and a local top-10 leaderboard. Open it with `?game=car-logos`. The English voice comes from the browser.
 - An optional player name and favorite game idea saved only on the current device. Open the person icon to add or clear the name.
-- Local-only saved preferences, play counts, best scores, and achievements. No personal data, analytics, ads, accounts, or external requests.
+- Local-only saved preferences, play counts, best scores, and achievements. The arcade uses no accounts, analytics, or ads. The build downloads car logos from the pinned dataset.
 - Progressive Web App metadata and offline caching, so the arcade can be added to an iPad Home Screen.
 - A modular game registry for adding games without redesigning the platform.
 - A GitHub Actions workflow that tests and deploys every push to `main`.
@@ -19,22 +20,36 @@ A zero-cost, child-friendly mini-game platform for a father and son to imagine, 
 Node.js 20 or newer is the only development requirement.
 
 ```bash
-npm run serve
+npm install
+npm run dev
 ```
 
-Open <http://127.0.0.1:4173>. Run the automated checks with:
+Open <http://127.0.0.1:4173>. Development and production builds sync the logos if the catalog is missing. The first sync needs internet access and stores generated files in `public/logos/`.
 
 ```bash
+npm run sync-logos
 npm test
 npm run check
+npm run build
+npm run preview
 ```
+
+Stop the dev server before previewing on the same port. `npm run build` writes a self-contained production site to `dist/`. The browser integration test runs when you open <http://127.0.0.1:4173/tests/browser/car-logos.html> on the dev server. It verifies the round, duplicate-click protection, the score in the leaderboard, and the catalog's speech calls using a test voice.
+
+## Car logo data and pronunciation
+
+- `games/car-logos/game.js` mounts the game into the club. `screens.js` contains the screens and reusable card, audio, and timer components. `questions.js` and `round.js` manage question order, the deadline, and scoring. `logos.js`, `speech.js`, and `records.js` handle the catalog, English voices, and local saves.
+- `npm run sync-logos` downloads the pinned [Car Logos Dataset](https://github.com/filippofilip95/car-logos-dataset) metadata and uses its `image.optimized` addresses. The script reuses existing valid images, reports failures, and updates the manifest when all logos are available.
+- To add new brands, update to a dataset tag that includes them. In `scripts/sync-logos.mjs`, update the pinned source, then sync into a fresh generated `public/logos/` directory and rebuild. Update the version shown in the credits when changing the tag.
+- To change how a brand sounds, add its slug and English pronunciation to `speechNames` in `games/car-logos/logos.js`. For example, `bmw: "B M W"` makes the browser pronounce the letters separately.
+- The source project licenses its code and metadata under MIT. The logos are their owners’ trademarks and are used for identification and learning. The game has no affiliation with the manufacturers.
 
 ## Add a game
 
 1. Create a folder under `games/<game-id>/` containing its JavaScript and CSS.
 2. Export a `mount(container, tools)` function that returns a cleanup function.
 3. Add the game to `games/index.js` with a dynamic `load()` import.
-4. Add its artwork and play button to the library in `app.js` and include it in the Pages package if it lives outside an existing asset directory.
+4. Add its artwork and play button to the library in `app.js`. Add any new top-level asset directory to `scripts/build.mjs`.
 5. Add new files to the offline asset list in `service-worker.js` and bump the cache version.
 
 Shared browser storage and sound helpers live in `core/`. Every game receives the shared sound player and should use the consistent host toolbar for home, restart, pause, and sound.

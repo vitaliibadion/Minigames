@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "our-little-arcade-";
-const CACHE = CACHE_PREFIX + "v7";
+const CACHE = CACHE_PREFIX + "v8";
 const LOCAL_PREVIEW = ["localhost", "127.0.0.1", "[::1]"].includes(self.location.hostname);
 const ASSETS = [
   "./",
@@ -11,6 +11,18 @@ const ASSETS = [
   "./core/storage.js",
   "./core/sound.js",
   "./games/index.js",
+  "./games/car-logos/car-logos.css",
+  "./games/car-logos/game.js",
+  "./games/car-logos/logos.js",
+  "./games/car-logos/questions.js",
+  "./games/car-logos/records.js",
+  "./games/car-logos/round.js",
+  "./games/car-logos/screens.js",
+  "./games/car-logos/speech.js",
+  "./public/logos/brands.json",
+  "./public/logos/audi.png",
+  "./public/logos/bmw.png",
+  "./public/logos/porsche.png",
   "./games/tanks/art.js",
   "./games/tanks/engine.js",
   "./games/tanks/game.js",
@@ -51,7 +63,12 @@ self.addEventListener("fetch", (event) => {
       const cached = await cache.match(event.request);
       if (cached) return cached;
       try {
-        return await fetch(event.request);
+        const response = await fetch(event.request);
+        const logos = new URL("public/logos/", self.registration.scope);
+        if (response.ok && event.request.destination === "image" && event.request.url.startsWith(logos.href)) {
+          event.waitUntil(cache.put(event.request, response.clone()).catch(() => {}));
+        }
+        return response;
       } catch {
         if (event.request.mode === "navigate") return (await cache.match("./index.html")) ?? Response.error();
         return Response.error();

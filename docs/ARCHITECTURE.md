@@ -2,11 +2,11 @@
 
 ## Static, dependency-free web platform
 
-The arcade uses plain HTML, CSS, and JavaScript modules. This keeps loading fast, avoids paid services and supply-chain overhead, and deploys directly to GitHub Pages. There is intentionally no backend, account system, tracking, or build step.
+The arcade uses plain HTML, CSS, and JavaScript modules. The build copies the static site to `dist/` and includes the locally synchronized logo catalog. GitHub Pages hosts the output without a backend, accounts, or tracking.
 
 ## Modular games
 
-`games/index.js` is the game registry. Each game is loaded only when selected and exposes a `mount()` function with its own cleanup. The main app owns navigation and the consistent home, restart, pause, and sound controls. Shared capabilities are kept in `core/`.
+`games/index.js` is the game registry. Each game is loaded only when selected and exposes a `mount()` function with its own cleanup. The main app owns navigation and common controls. Car Logo Challenge provides its own audio and replay controls so its one-minute round runs continuously. Shared capabilities are kept in `core/`.
 
 ## Browser-only data
 
@@ -18,8 +18,8 @@ Controls use at least 58px touch targets, safe-area insets, pointer events, resp
 
 ## Offline support
 
-The service worker caches the app shell and all game assets. Paths remain relative so the same source works at a GitHub Pages project subpath. When adding or changing cached files, update the asset list and bump the cache name.
+The service worker caches the app shell and core game assets. Additional car logo images are cached as they are viewed. Paths remain relative so the same source works at a GitHub Pages project subpath. When adding or changing cached files, update the asset list and bump the cache name.
 
 ## Deployment
 
-GitHub Actions runs tests and syntax checks, then publishes the repository as a Pages artifact. GitHub-hosted static assets and browser-native APIs keep ongoing infrastructure cost at zero.
+GitHub Actions runs tests and syntax checks, syncs the pinned logo dataset as needed, and publishes the contents of `dist/` to Pages. GitHub-hosted static assets and browser-native APIs keep ongoing infrastructure cost at zero.

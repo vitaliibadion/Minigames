@@ -62,6 +62,21 @@ function renderHome(focusId) {
       </header>
 
       <main class="arcade-main">
+        <section class="mission-comic mission-comic--logos" aria-labelledby="logos-mission-title">
+          <div class="mission-copy">
+            <h2 id="logos-mission-title" lang="en">Car Logo<br /> Challenge</h2>
+            <p class="mission-description">Послухай назву марки й знайди її логотип!</p>
+          </div>
+          <div class="mission-logos-art" aria-hidden="true">
+            <span class="mission-logo"><img src="public/logos/audi.png" alt="" width="140" height="140" /></span>
+            <span class="mission-logo"><img src="public/logos/bmw.png" alt="" width="140" height="140" /></span>
+            <span class="mission-logo"><img src="public/logos/porsche.png" alt="" width="140" height="140" /></span>
+          </div>
+          <button class="mission-link" type="button" data-game="car-logos" aria-label="Грати в Car Logo Challenge">
+            <span class="play-button"><span aria-hidden="true">▶</span> Грати</span>
+          </button>
+        </section>
+
         <section class="mission-comic mission-comic--tanks" aria-labelledby="tank-mission-title">
           <div class="mission-copy">
             <p class="mission-kicker" id="welcome-player"></p>
@@ -217,19 +232,19 @@ function openGame(gameId) {
         <div class="game-toolbar__group">
           ${iconButton({ label: "До клубу", icon: "🏠", id: "game-home" })}
         </div>
-        <div class="game-toolbar__group">
+        ${game.ownControls ? "" : `<div class="game-toolbar__group">
           ${iconButton({ label: "Почати спочатку", icon: "↻", id: "game-restart" })}
           ${iconButton({ label: "Пауза", icon: "⏸", id: "game-pause" })}
           ${soundButton(getPreferences().sound, "game-sound")}
-        </div>
+        </div>`}
       </nav>
       <div id="game-content" class="game-content"></div>
     </main>`;
 
   document.querySelector("#game-home").addEventListener("click", returnToClub);
-  document.querySelector("#game-restart").addEventListener("click", restartGame);
-  document.querySelector("#game-pause").addEventListener("click", pauseGame);
-  document.querySelector("#game-sound").addEventListener("click", toggleSound);
+  document.querySelector("#game-restart")?.addEventListener("click", restartGame);
+  document.querySelector("#game-pause")?.addEventListener("click", pauseGame);
+  document.querySelector("#game-sound")?.addEventListener("click", toggleSound);
   mountActiveGame();
 }
 
@@ -260,7 +275,8 @@ async function mountActiveGame() {
     if (pauseDialog) game.events.dispatchEvent(new Event("pause"));
   } catch {
     if (version !== mountVersion) return;
-    container.innerHTML = '<p class="game-load-error" role="alert">Гра не завантажилася. Спробуй натиснути ↻.</p>';
+    container.innerHTML = '<div class="game-load-error"><p role="alert">Гра не завантажилася.</p><button class="primary-button" type="button">Спробувати ще раз</button></div>';
+    container.querySelector("button").addEventListener("click", restartGame);
   }
 }
 

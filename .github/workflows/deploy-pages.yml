@@ -28,14 +28,12 @@ jobs:
         run: npm test && npm run check
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Collect arcade files
-        run: |
-          mkdir -p "$RUNNER_TEMP/arcade"
-          cp -R index.html styles.css app.js manifest.webmanifest service-worker.js assets core games "$RUNNER_TEMP/arcade/"
+      - name: Build arcade and sync car logos
+        run: npm run build
       - name: Upload static site
         uses: actions/upload-pages-artifact@v4
         with:
-          path: ${{ runner.temp }}/arcade
+          path: dist
 
   deploy:
     environment:

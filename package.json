@@ -6,8 +6,14 @@
   "description": "A zero-cost, child-friendly family mini-game platform.",
   "scripts": {
     "test": "node --test",
-    "check": "node --check app.js && node --check core/progress.js && node --check core/storage.js && node --check core/sound.js && node --check games/star-garden/star-garden.js && node --check games/dragon-cave/game.js && node --check games/dragon-cave/art.js && node --check games/dragon-cave/round.js && node --check games/dragon-cave/records.js && node --check games/dragon-cave/board.js && node --check games/tanks/game.js && node --check games/tanks/art.js && node --check games/tanks/engine.js",
+    "check": "node --check app.js && node --check service-worker.js && node --check core/progress.js && node --check core/storage.js && node --check core/sound.js && node --check games/star-garden/star-garden.js && node --check games/dragon-cave/game.js && node --check games/dragon-cave/art.js && node --check games/dragon-cave/round.js && node --check games/dragon-cave/records.js && node --check games/dragon-cave/board.js && node --check games/tanks/game.js && node --check games/tanks/art.js && node --check games/tanks/engine.js && node --check games/car-logos/game.js && node --check scripts/sync-logos.mjs",
     "icons": "node scripts/generate-icons.mjs",
+    "sync-logos": "node scripts/sync-logos.mjs",
+    "predev": "node scripts/sync-logos.mjs --if-missing",
+    "dev": "node scripts/serve.mjs",
+    "prebuild": "node scripts/sync-logos.mjs --if-missing",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/serve.mjs dist",
     "serve": "node scripts/serve.mjs"
   },
   "engines": {

@@ -1,5 +1,5 @@
 import { getPreferences, setSoundPreference } from "../../core/storage.js";
-import { filterBrands, loadBrands } from "./logos.js";
+import { brandsForDifficulty, DIFFICULTIES, filterBrands, loadBrands } from "./logos.js";
 import { createQuestionGenerator } from "./questions.js";
 import { cleanNickname, createRecordStore } from "./records.js";
 import { createRound, FEEDBACK_MS, formatTime } from "./round.js";
@@ -20,6 +20,7 @@ export function mount(container, { sound }, {
   let loadError = false;
   let nickname = records.getNickname();
   let enabled = getPreferences().sound;
+  let difficulty = "easy";
   let filter = "";
   let letter = "";
   let lastBrand = null;
@@ -78,7 +79,7 @@ export function mount(container, { sound }, {
 
   function home(focus = true) {
     stopRound();
-    show("home", HomeScreen({ nickname, enabled, brands, loading, error: loadError }), focus);
+    show("home", HomeScreen({ nickname, enabled, brands, difficulty, loading, error: loadError }), focus);
   }
 
   async function loadCatalog() {
@@ -112,13 +113,13 @@ export function mount(container, { sound }, {
   }
 
   function renderCatalog() {
-    const matches = filterBrands(brands, filter, letter);
+    const matches = filterBrands(brandsForDifficulty(brands, difficulty), filter, letter);
     query("[data-count]").textContent = matches.length ? `Марок: ${matches.length}` : "За цим пошуком нічого не знайдено.";
     query("[data-catalog]").innerHTML = matches.map((brand) => LogoCard(brand)).join("");
   }
 
   function learn() {
-    show("learn", LearningCatalog(filter, letter, lastBrand));
+    show("learn", LearningCatalog(filter, letter, lastBrand, difficulty));
     renderCatalog();
   }
 
@@ -149,8 +150,8 @@ export function mount(container, { sound }, {
     nickname = cleanNickname(nickname);
     records.setNickname(nickname);
     stopRound();
-    round = createRound(createQuestionGenerator(brands), now);
-    show("quiz", QuizScreen(round, enabled));
+    round = createRound(createQuestionGenerator(brandsForDifficulty(brands, difficulty)), now);
+    show("quiz", QuizScreen(round));
     showQuestion();
     query('[data-action="replay"]').focus({ preventScroll: true });
     ticker = setInterval(tick, 100);
@@ -167,11 +168,7 @@ export function mount(container, { sound }, {
       return;
     }
     query("[data-score]").textContent = round.correct;
-    const output = query("[data-feedback-text]");
-    const name = document.createElement("span");
-    name.lang = "en";
-    name.textContent = question.correct.name;
-    output.replaceChildren(feedback.isCorrect ? "Правильно! " : "Правильна відповідь — ", name);
+    showPromptName(question.correct, feedback.isCorrect ? "Правильно! " : "Правильна відповідь — ");
     const buttons = stage.querySelectorAll("[data-option]");
     for (const [index, choice] of buttons.entries()) {
       choice.disabled = true;
@@ -193,13 +190,16 @@ export function mount(container, { sound }, {
     }, FEEDBACK_MS);
   }
 
-  function repeat(brand, button) {
+  function showPromptName(brand, prefix) {
+    const name = document.createElement("span");
+    name.lang = "en";
+    name.textContent = brand.name;
+    query("[data-feedback-text]").replaceChildren(prefix, name);
+  }
+
+  function repeat(brand) {
     if (!enabled && speech.supported) setSound(true);
     speak(brand);
-    if (screen === "quiz" && enabled) {
-      button.setAttribute("aria-label", "Послухати ще раз");
-      button.lastChild.textContent = " Послухати ще раз";
-    }
   }
 
   const actions = {
@@ -210,16 +210,19 @@ export function mount(container, { sound }, {
     retry: loadCatalog,
     "replay-round": startRound,
     answer,
-    replay: (button) => {
+    replay: () => {
       tick();
-      if (round) repeat(round.question.correct, button);
+      if (!round) return;
+      const { correct } = round.question;
+      if (!round.feedback) showPromptName(correct, "");
+      repeat(correct);
     },
-    "repeat-brand": (button) => { if (lastBrand) repeat(lastBrand, button); },
+    "repeat-brand": () => { if (lastBrand) repeat(lastBrand); },
     speak: (button) => {
       lastBrand = brands.find(({ slug }) => slug === button.dataset.brand);
       if (!lastBrand) return;
       query('[data-action="repeat-brand"]').disabled = false;
-      repeat(lastBrand, button);
+      repeat(lastBrand);
     },
     sound: () => {
       setSound(!enabled);
@@ -262,6 +265,17 @@ export function mount(container, { sound }, {
     if (event.target.id === "logo-nickname") nickname = event.target.value;
     if (event.target.id === "logo-search") {
       filter = event.target.value;
+      renderCatalog();
+    }
+  }, listen);
+  stage.addEventListener("change", (event) => {
+    const { name, value } = event.target;
+    if (name !== "logo-difficulty" || !DIFFICULTIES.some(({ id }) => id === value)) return;
+    difficulty = value;
+    if (screen === "learn") {
+      lastBrand = null;
+      speech.cancel();
+      query('[data-action="repeat-brand"]').disabled = true;
       renderCatalog();
     }
   }, listen);

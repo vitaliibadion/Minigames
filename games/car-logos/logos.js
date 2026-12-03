@@ -1,5 +1,24 @@
 export const sourceLink = "https://github.com/filippofilip95/car-logos-dataset";
 const directory = new URL("../../public/logos/", import.meta.url);
+const europeanBrands = new Set([
+  "alfa-romeo", "audi", "bentley", "bmw", "citroen", "cupra", "dacia", "ferrari", "fiat", "jaguar", "lamborghini",
+  "land-rover", "mercedes-benz", "mini", "opel", "peugeot", "porsche", "renault", "seat", "skoda", "volkswagen", "volvo",
+]);
+const americanBrands = new Set([
+  "buick", "cadillac", "chevrolet", "chrysler", "dodge", "ford", "gmc", "hummer", "jeep", "lincoln", "ram", "rivian", "tesla",
+]);
+
+export const DIFFICULTIES = [
+  { id: "easy", label: "Легкий", description: "Європа" },
+  { id: "medium", label: "Середній", description: "Європа + США" },
+  { id: "hard", label: "Складний", description: "Усі марки" },
+];
+
+export function brandsForDifficulty(brands, level) {
+  if (level === "hard") return brands;
+  return brands.filter(({ slug }) => europeanBrands.has(slug) || (level === "medium" && americanBrands.has(slug)));
+}
+
 const speechNames = {
   bmw: "B M W",
   "bmw-m": "B M W M",

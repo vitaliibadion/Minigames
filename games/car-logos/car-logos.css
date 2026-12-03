@@ -60,9 +60,41 @@
 .logo-home__body { padding: clamp(18px, 5vw, 34px); }
 .logo-intro { margin: 11px 0 20px; font-size: clamp(1rem, 2.5vw, 1.19rem); font-weight: 700; }
 .logo-play-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, .75fr); gap: 7px 12px; }
-.logo-play-form label { grid-column: 1 / -1; }
-.logo-play-form label span { font-weight: 500; }
-.logo-play-form label, .logo-search label { font-weight: 850; }
+.logo-play-form > label { grid-column: 1 / -1; }
+.logo-play-form > label span { font-weight: 500; }
+.logo-play-form > label, .logo-search label { font-weight: 850; }
+.logo-difficulty { min-width: 0; margin: 0 0 12px; padding: 0; border: 0; }
+.logo-play-form > .logo-difficulty { grid-column: 1 / -1; margin-bottom: 5px; }
+.logo-difficulty legend { margin-bottom: 6px; padding: 0; font-weight: 850; }
+.logo-difficulty__choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.logo-difficulty__choice { position: relative; display: block; min-width: 0; }
+.logo-difficulty .logo-difficulty__choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.logo-difficulty__face {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-height: 54px;
+  padding: 5px 3px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: #fff;
+  font-size: clamp(.85rem, 3.3vw, 1rem);
+  text-align: center;
+}
+.logo-difficulty__face small { font-size: .79rem; font-weight: 650; }
+.logo-difficulty input:checked + .logo-difficulty__face { background: #ffda51; box-shadow: 2px 3px 0 var(--ink); }
+.logo-difficulty input:focus-visible + .logo-difficulty__face { outline: 3px solid var(--logo-blue); outline-offset: 3px; }
 .logo-menu { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .logo-menu > * { flex: 1 1 auto; }
 .logo-button, .car-logos input {
@@ -103,6 +135,7 @@
 .logo-quiz-title { margin-bottom: 8px; font-size: clamp(1.55rem, 4vw, 2.25rem); }
 .logo-audio { background: #f0efff; }
 .logo-feedback { min-height: 2.35em; padding: 8px 0 3px; font-weight: 800; }
+.logo-feedback [lang="en"] { color: #233a93; }
 .logo-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 2vw, 14px); }
 .logo-card {
   position: relative;

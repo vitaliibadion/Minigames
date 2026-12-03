@@ -1,12 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { filterBrands, speechNameFor } from "../games/car-logos/logos.js";
+import { brandsForDifficulty, filterBrands, speechNameFor } from "../games/car-logos/logos.js";
 import { createQuestionGenerator } from "../games/car-logos/questions.js";
 import { cleanNickname, createRecordStore, sortRecords } from "../games/car-logos/records.js";
 import { createRound, formatTime, ROUND_MS } from "../games/car-logos/round.js";
 import { createSpeech } from "../games/car-logos/speech.js";
 
 const pool = Array.from({ length: 12 }, (_, index) => ({ slug: `brand-${index}`, imageId: `image-${index}` }));
+
+test("the European, American, and full quiz pools grow cumulatively", () => {
+  const brands = ["audi", "bmw", "mercedes-benz", "skoda", "ford", "jeep", "tesla", "toyota", "hyundai"]
+    .map((slug) => ({ slug, imageId: slug }));
+  const easy = brandsForDifficulty(brands, "easy");
+  const medium = brandsForDifficulty(brands, "medium");
+  assert.deepEqual(easy, brands.slice(0, 4));
+  assert.deepEqual(medium, brands.slice(0, 7));
+  assert.deepEqual(brandsForDifficulty(brands, "hard"), brands);
+  assert.ok(createQuestionGenerator(easy)().options.every((brand) => easy.includes(brand)));
+});
 
 test("questions have four unique logos and use each correct brand before repeating", () => {
   let seed = 42;

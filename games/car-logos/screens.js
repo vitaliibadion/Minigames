@@ -1,4 +1,4 @@
-import { sourceLink } from "./logos.js";
+import { DIFFICULTIES, sourceLink } from "./logos.js";
 import { formatTime } from "./round.js";
 
 const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -15,6 +15,18 @@ export function AudioButton(action, label, disabled = false) {
 export function Settings(enabled) {
   return `<button class="logo-button logo-button--quiet" type="button" data-action="sound" aria-pressed="${enabled}">
     <span aria-hidden="true">${enabled ? "🔊" : "🔇"}</span> Звук <span aria-hidden="true">${enabled ? "увімкнено" : "вимкнено"}</span></button>`;
+}
+
+function DifficultyPicker(difficulty) {
+  return `<fieldset class="logo-difficulty">
+    <legend>Складність</legend>
+    <div class="logo-difficulty__choices">
+      ${DIFFICULTIES.map(({ id, label, description }) => `<label class="logo-difficulty__choice">
+        <input type="radio" name="logo-difficulty" value="${id}" ${difficulty === id ? "checked" : ""} />
+        <span class="logo-difficulty__face"><strong>${label}</strong><small>${description}</small></span>
+      </label>`).join("")}
+    </div>
+  </fieldset>`;
 }
 
 function LogoImage(brand, lazy) {
@@ -34,7 +46,7 @@ export function LogoCard(brand, index) {
     aria-label="Логотип ${index + 1}">${LogoImage(brand, false)}</button>`;
 }
 
-export function HomeScreen({ nickname, enabled, brands, loading, error }) {
+export function HomeScreen({ nickname, enabled, brands, difficulty, loading, error }) {
   const brandStickers = ["audi", "bmw", "porsche"].map((slug) => brands.find((brand) => brand.slug === slug)).filter(Boolean);
   return `<section class="logo-panel logo-home">
     <div class="logo-home__art" aria-hidden="true">${brandStickers.map((brand) => LogoImage(brand, false)).join("")}</div>
@@ -42,6 +54,7 @@ export function HomeScreen({ nickname, enabled, brands, loading, error }) {
       <h1 class="logo-title" lang="en" tabindex="-1" data-focus>Car Logo Challenge</h1>
       <p class="logo-intro">Послухай назву марки англійською й торкнися її логотипа. У тебе 60 секунд!</p>
       <form class="logo-play-form">
+        ${DifficultyPicker(difficulty)}
         <label for="logo-nickname">Нікнейм <span>(за бажанням)</span></label>
         <input id="logo-nickname" name="nickname" value="${html(nickname)}" maxlength="12" autocomplete="off" placeholder="Гість" />
         <button class="logo-button logo-button--primary" type="submit" lang="en" ${loading || error ? "disabled" : ""}>Play</button>
@@ -62,14 +75,14 @@ export function Timer(remaining) {
   return `<span class="logo-timer" role="timer" aria-label="Залишок часу" data-timer>${formatTime(remaining)}</span>`;
 }
 
-export function QuizScreen(round, enabled) {
+export function QuizScreen(round) {
   return `<section class="logo-quiz" aria-labelledby="logo-quiz-title">
     <div class="logo-scoreboard">
       ${Timer(round.remaining())}
       <span class="logo-score">Правильно <strong data-score>${round.correct}</strong></span>
     </div>
     <h1 id="logo-quiz-title" class="logo-quiz-title">Знайди логотип</h1>
-    ${AudioButton("replay", enabled ? "Послухати ще раз" : "Увімкнути звук і послухати")}
+    ${AudioButton("replay", "Повторити назву")}
     <p class="logo-feedback" data-feedback-text role="status"></p>
     <div class="logo-choices" data-choices aria-label="Варіанти відповіді"></div>
   </section>`;
@@ -93,13 +106,14 @@ export function ResultScreen(result, saved) {
   </section>`;
 }
 
-export function LearningCatalog(query, letter, lastBrand) {
+export function LearningCatalog(query, letter, lastBrand, difficulty) {
   return `<section class="logo-library" aria-labelledby="logo-library-title">
     <div class="logo-header">
       <div><h1 class="logo-title" id="logo-library-title" tabindex="-1" data-focus>Вивчай логотипи</h1>
         <p>Торкнися картки, щоб почути назву англійською.</p></div>
       ${back}
     </div>
+    ${DifficultyPicker(difficulty)}
     <div class="logo-search">
       <label for="logo-search">Пошук марки</label>
       <input id="logo-search" type="search" value="${html(query)}" placeholder="Наприклад, Audi" autocomplete="off" />

@@ -1,9 +1,8 @@
 .tanks-game {
-  --tank-control-size: clamp(72px, 16dvh, 123px);
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-rows: 45px minmax(0, 1fr) calc(var(--tank-control-size) + 25px);
+  grid-template-rows: 45px minmax(0, 1fr) 32px;
   gap: 8px;
   height: 100vh;
   height: 100dvh;
@@ -17,8 +16,8 @@
 }
 
 .tanks-game [hidden] { display: none; }
-.tank-hud { grid-row: 1; display: flex; justify-content: center; gap: 10px; align-items: stretch; }
-.tank-pill, .tank-progress {
+.tank-hud { grid-row: 1; display: flex; justify-content: center; gap: 8px; align-items: stretch; }
+.tank-pill, .tank-progress, .tank-weapon {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -31,6 +30,10 @@
   font-weight: 900;
 }
 .tank-pill { min-width: 95px; letter-spacing: .06em; white-space: nowrap; }
+.tank-weapon { min-width: 112px; padding-inline: 8px; font-size: .88rem; text-align: center; }
+.tank-weapon[data-weapon="twin"] { background: #adf9ee; }
+.tank-weapon[data-weapon="fan"] { background: #ffdb89; }
+.tank-weapon[data-weapon="rapid"] { background: #eec2ff; }
 .tank-progress { flex: 0 1 270px; flex-direction: column; font-size: .86rem; line-height: 1.1; }
 .tank-progress meter { width: min(94%, 220px); height: 15px; }
 .tank-progress meter::-webkit-meter-bar { background: #e9e9dc; border: 1px solid #6d775f; }
@@ -49,7 +52,11 @@
   background: #417a79;
   box-shadow: 3px 5px 0 #11172f;
   touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
 }
+.tank-arena--dragging { cursor: grabbing; }
 .tank-arena:focus-visible { outline: 3px solid #fff4ba; outline-offset: 3px; }
 .tank-arena canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .tank-boss-banner {
@@ -70,56 +77,16 @@
   pointer-events: none;
 }
 
-.tank-controls {
-  display: flex;
+.tank-drag-hint {
+  display: grid;
   grid-row: 3;
-  align-items: end;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 5px clamp(4px, 2vw, 24px) 0;
-  touch-action: none;
-}
-.tank-control { display: grid; justify-items: center; gap: 4px; font-size: .9rem; font-weight: 850; }
-.tank-keyboard { margin-bottom: 4px; color: #cbd6ff; font-size: .88rem; font-weight: 750; text-align: center; }
-.tank-joystick, .tank-fire {
-  display: grid;
-  width: var(--tank-control-size);
-  height: var(--tank-control-size);
-  padding: 0;
   place-items: center;
-  border: 3px solid #151b39;
-  border-radius: 50%;
-  box-shadow: 3px 4px 0 #10142b;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
+  color: #f0efff;
+  font-size: .94rem;
+  line-height: 1.13;
+  font-weight: 850;
+  text-align: center;
 }
-.tank-joystick {
-  overflow: hidden;
-  background: radial-gradient(circle, #6779b1 0 47%, #3b4e89 48% 64%, #9dafdc 65% 71%, #495b97 72%);
-}
-.tank-joystick__knob {
-  display: grid;
-  width: 43%;
-  aspect-ratio: 1;
-  place-items: center;
-  border: 2px solid #172146;
-  border-radius: 50%;
-  transform: translate(var(--stick-x, 0), var(--stick-y, 0));
-  background: linear-gradient(160deg, #f8fcff, #b0cdfb);
-  box-shadow: 2px 3px 0 #172146;
-  color: #3a517d;
-  font-size: clamp(1.05rem, 3vw, 1.7rem);
-  pointer-events: none;
-}
-.tank-fire {
-  background: radial-gradient(circle at 41% 34%, #fff199, #ffca68 56%, #f09960);
-  color: #5a365c;
-  font-size: clamp(1.65rem, 7vw, 3.2rem);
-  font-weight: 900;
-}
-.tank-fire--held, .tank-fire:active { transform: translate(2px, 3px); box-shadow: 1px 2px 0 #10142b; }
-.tank-fire span { pointer-events: none; }
 
 .tank-sheet {
   position: absolute;
@@ -173,10 +140,15 @@
 .tank-result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 15px; }
 .tank-result-actions > * { flex: 1 1 120px; }
 
-@media (hover: none) { .tank-keyboard { display: none; } }
 @media (max-width: 505px) { .tank-colors { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 400px) {
+  .tank-hud { gap: 5px; }
+  .tank-pill { min-width: 65px; padding-inline: 5px; }
+  .tank-progress { min-width: 90px; padding-inline: 5px; text-align: center; }
+  .tank-weapon { min-width: 76px; padding-inline: 5px; }
+}
 @media (max-height: 520px) and (orientation: landscape) {
-  .tanks-game { --tank-control-size: clamp(58px, 16dvh, 82px); gap: 5px; grid-template-rows: 36px minmax(0, 1fr) calc(var(--tank-control-size) + 22px); }
+  .tanks-game { gap: 5px; grid-template-rows: 36px minmax(0, 1fr) 24px; }
   .tank-sheet { top: calc(var(--safe-top) + 58px); transform: translateX(-50%); padding: 12px 18px; }
   .tank-setup-heading h1 { font-size: 1.9rem; }
   .tank-guide { margin: 8px 0; }

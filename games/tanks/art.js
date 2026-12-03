@@ -1,3 +1,5 @@
+import { WEAPONS } from "./engine.js";
+
 export const TANK_COLORS = [
   { id: "rainbow", title: "Веселковий", swatch: "#f85f7c, #faaf49, #f8de6b, #62d587, #5fd6ef, #6d79fa, #c18ced", body: "#ffe685", accent: "#fc91be" },
   { id: "green", title: "Зелений", swatch: "#bded73, #64b982", body: "#7ada8f", accent: "#d8f385" },
@@ -80,6 +82,11 @@ export function paintTrack(ctx, width, height) {
   ctx.stroke();
   ctx.setLineDash([]);
   disk(ctx, width / 2, height / 2, 43, "#fffce035", "#ffffffa6");
+  box(ctx, edge + 2, height * .82, width - (edge + 2) * 2, height * .113, 11, "#fcffed58");
+  ctx.lineWidth = 2;
+  for (const fraction of [.14, .23, .32, .41, .50, .59, .68, .77, .86]) {
+    disk(ctx, width * fraction, height * .875, 2.2, "#5eaa9b60");
+  }
   ctx.restore();
 
   const pad = edge + 7;
@@ -100,7 +107,6 @@ function paintTank(ctx, tank, palette, player = false) {
   ctx.save();
   ctx.translate(tank.x, tank.y);
   ctx.scale(scale, scale);
-  if (tank.entry > 0) ctx.globalAlpha = .68;
   ctx.lineWidth = 1.65;
   let paint = palette.body;
   if (palette.id === "rainbow") {
@@ -133,6 +139,21 @@ function paintTank(ctx, tank, palette, player = false) {
   ctx.restore();
 }
 
+function paintBonus(ctx, x, y, radius, weapon) {
+  const { color, icon } = WEAPONS[weapon];
+  ctx.save();
+  ctx.lineWidth = 2;
+  disk(ctx, x, y + 2, radius + 3, "#22254d32");
+  disk(ctx, x, y, radius + 7, "#fbfff663");
+  box(ctx, x - radius, y - radius, radius * 2, radius * 2, 7, color, ink);
+  ctx.fillStyle = ink;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `900 ${radius * 1.48}px system-ui, sans-serif`;
+  ctx.fillText(icon, x, y + 1);
+  ctx.restore();
+}
+
 export function paintWorld(ctx, world, playerColor) {
   ctx.clearRect(0, 0, world.width, world.height);
   for (const effect of world.puffs) {
@@ -146,15 +167,9 @@ export function paintWorld(ctx, world, playerColor) {
     ctx.restore();
   }
   for (const tank of world.enemies) paintTank(ctx, tank, tank.boss ? bossTank : smallTanks[tank.drift > 0 ? 0 : 1]);
+  for (const drop of world.drops) paintBonus(ctx, drop.x, drop.y, drop.radius, drop.weapon);
   if (world.player.hp > 0) {
     ctx.save();
-    const { x, y, angle } = world.player;
-    for (let i = 0; i < 4; i += 1) {
-      const length = 38 + i * 10;
-      ctx.globalAlpha = .68 - i * .12;
-      disk(ctx, x + Math.cos(angle) * length, y + Math.sin(angle) * length, 2.5 - i * .22, "#fffbde", "#304957");
-    }
-    ctx.globalAlpha = 1;
     if (world.player.invincible > 0) {
       disk(ctx, world.player.x, world.player.y, 26, "#63d9ef6e", "#fff4b8");
       ctx.globalAlpha = .8;
@@ -164,7 +179,7 @@ export function paintWorld(ctx, world, playerColor) {
   }
   for (const shot of world.bullets) {
     ctx.lineWidth = 1.5;
-    disk(ctx, shot.x, shot.y, shot.radius, shot.team === "player" ? "#fff787" : "#fc8d79", ink);
+    disk(ctx, shot.x, shot.y, shot.radius, shot.color, ink);
   }
 }
 
@@ -173,12 +188,13 @@ export function drawTanksCover(canvas) {
   if (!ctx) return;
   const { width, height } = canvas;
   paintTrack(ctx, width, height);
-  paintTank(ctx, { x: width * .71, y: height * .38, radius: height * .13, angle: 2.32, boss: true }, bossTank);
-  paintTank(ctx, { x: width * .27, y: height * .35, radius: height * .065, angle: .80 }, smallTanks[1]);
-  paintTank(ctx, { x: width * .38, y: height * .67, radius: height * .114, angle: -.65 }, TANK_COLORS[0], true);
+  paintTank(ctx, { x: width * .70, y: height * .36, radius: height * .13, angle: Math.PI / 2, boss: true }, bossTank);
+  paintTank(ctx, { x: width * .28, y: height * .30, radius: height * .062, angle: Math.PI / 2 }, smallTanks[1]);
+  paintTank(ctx, { x: width * .45, y: height * .29, radius: height * .062, angle: Math.PI / 2 }, smallTanks[0]);
+  paintTank(ctx, { x: width * .41, y: height * .74, radius: height * .107, angle: -Math.PI / 2 }, TANK_COLORS[0], true);
+  paintBonus(ctx, width * .67, height * .67, height * .046, "twin");
   ctx.lineWidth = 3;
-  disk(ctx, width * .52, height * .51, height * .018, "#fff787", ink);
-  disk(ctx, width * .57, height * .45, height * .014, "#f8d784", ink);
+  disk(ctx, width * .41, height * .52, height * .014, "#fff787", ink);
 }
 
 export function drawTankPreview(canvas, palette) {

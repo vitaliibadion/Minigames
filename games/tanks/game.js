@@ -1,13 +1,8 @@
 import { saveGameResult } from "../../core/storage.js";
 import { drawTankPreview, paintTrack, paintWorld, TANK_COLORS } from "./art.js";
-import { BOSS_HEALTH, createWorld, PLAYER_HEALTH, resizeWorld, SMALL_TOTAL, stepWorld } from "./engine.js";
+import { BOSS_HEALTH, createWorld, PLAYER_HEALTH, resizeWorld, SMALL_TOTAL, stepWorld, WEAPONS } from "./engine.js";
 
-const keysByDirection = {
-  ArrowUp: [0, -1], KeyW: [0, -1],
-  ArrowRight: [1, 0], KeyD: [1, 0],
-  ArrowDown: [0, 1], KeyS: [0, 1],
-  ArrowLeft: [-1, 0], KeyA: [-1, 0],
-};
+const directions = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 
 function colorOptions() {
   return TANK_COLORS.map((color, index) => `
@@ -28,31 +23,20 @@ export function mount(container, { sound, events, onExit }) {
           <strong id="tank-progress-label"></strong>
           <meter id="tank-progress-meter" aria-labelledby="tank-progress-label" min="0" max="${SMALL_TOTAL}" value="0"></meter>
         </div>
+        <p id="tank-weapon" class="tank-weapon" aria-live="polite"></p>
       </header>
-      <div class="tank-arena" tabindex="0" role="group" aria-label="Ігрове поле">
+      <div class="tank-arena" tabindex="0" role="group" aria-label="Ігрове поле. Затисни танчик і води ліворуч та праворуч" aria-describedby="tank-drag-hint">
         <canvas id="tank-track" aria-hidden="true"></canvas>
         <canvas id="tank-world" aria-hidden="true"></canvas>
-        <p class="tank-boss-banner" role="status" hidden>⭐ Виїхав великий танчик!</p>
+        <p class="tank-boss-banner" role="status" hidden></p>
       </div>
-      <div class="tank-controls" hidden>
-        <div class="tank-control">
-          <div class="tank-joystick" role="group" aria-label="Джойстик для руху й повороту">
-            <span class="tank-joystick__knob" aria-hidden="true">✦</span>
-          </div>
-          <span>Рухай</span>
-        </div>
-        <p class="tank-keyboard">Стрілки або WASD · пробіл</p>
-        <div class="tank-control">
-          <button type="button" class="tank-fire" aria-label="Стріляти"><span aria-hidden="true">✹</span></button>
-          <span>Стріляй</span>
-        </div>
-      </div>
+      <p class="tank-drag-hint" id="tank-drag-hint" hidden>↔️ Затисни танчик і води ліворуч та праворуч</p>
       <form class="tank-sheet tank-setup">
         <div class="tank-setup-heading">
           <div>
             <p class="tank-kicker">Іграшкова арена</p>
             <h1>Танчики</h1>
-            <p>Чотири маленькі танчики, а потім великий бос!</p>
+            <p>Дві хвилі танчиків, а потім великий бос!</p>
           </div>
           <canvas class="tank-preview" width="172" height="110" aria-hidden="true"></canvas>
         </div>
@@ -60,7 +44,7 @@ export function mount(container, { sound, events, onExit }) {
           <legend>Колір твого танчика</legend>
           <div class="tank-colors">${colorOptions()}</div>
         </fieldset>
-        <p class="tank-guide"><span aria-hidden="true">🕹️</span> Кружечок повертає танчик. Велика кнопка стріляє.</p>
+        <p class="tank-guide"><span aria-hidden="true">👆</span> Тримай танчик і води вбік. Він стріляє сам! Лови бонуси, що падають.</p>
         <button class="primary-button tank-play" type="submit">Грати</button>
       </form>
       <section class="tank-sheet tank-result" aria-labelledby="tank-result-title" hidden>
@@ -86,11 +70,9 @@ export function mount(container, { sound, events, onExit }) {
   const hearts = stage.querySelector("#tank-hearts");
   const progressLabel = stage.querySelector("#tank-progress-label");
   const progressMeter = stage.querySelector("#tank-progress-meter");
-  const bossBanner = stage.querySelector(".tank-boss-banner");
-  const controls = stage.querySelector(".tank-controls");
-  const stick = stage.querySelector(".tank-joystick");
-  const knob = stage.querySelector(".tank-joystick__knob");
-  const fireButton = stage.querySelector(".tank-fire");
+  const weaponLabel = stage.querySelector("#tank-weapon");
+  const banner = stage.querySelector(".tank-boss-banner");
+  const hint = stage.querySelector("#tank-drag-hint");
   const result = stage.querySelector(".tank-result");
   const replay = stage.querySelector("#tank-replay");
   const inputListeners = new AbortController();
@@ -98,11 +80,9 @@ export function mount(container, { sound, events, onExit }) {
   const keys = new Set();
   let world = createWorld(650, 420);
   let palette = TANK_COLORS[0];
-  let steerPointer = null;
-  let firePointer = null;
-  let stickX = 0;
-  let stickY = 0;
-  let fireQueued = false;
+  let dragPointer = null;
+  let dragOffset = 0;
+  let nextDragX = null;
   let paused = false;
   let previousFrame = 0;
   let frameId = 0;
@@ -127,7 +107,7 @@ export function mount(container, { sound, events, onExit }) {
   function updateHud() {
     const boss = world.enemies.find(({ boss: big }) => big);
     const segment = world.bossAppeared ? (boss?.hp ?? 0) : world.defeated;
-    const status = `${world.player.hp}:${world.bossAppeared}:${segment}`;
+    const status = `${world.player.hp}:${world.bossAppeared}:${segment}:${world.weapon}`;
     if (status === lastHud) return;
     lastHud = status;
     hearts.textContent = "❤️".repeat(world.player.hp) + "♡".repeat(PLAYER_HEALTH - world.player.hp);
@@ -137,24 +117,24 @@ export function mount(container, { sound, events, onExit }) {
     progressMeter.value = segment;
     progressMeter.setAttribute("aria-valuetext", `${segment} з ${progressMeter.max}`);
     progressMeter.classList.toggle("tank-meter--boss", world.bossAppeared);
+    weaponLabel.dataset.weapon = world.weapon;
+    const { icon, title } = WEAPONS[world.weapon];
+    const weaponText = `${icon} ${title}`;
+    if (weaponLabel.textContent !== weaponText) weaponLabel.textContent = weaponText;
   }
 
-  function resetPointers() {
-    steerPointer = firePointer = null;
-    stickX = stickY = 0;
-    fireQueued = false;
+  function resetPointer() {
+    dragPointer = nextDragX = null;
     keys.clear();
-    knob.style.removeProperty("--stick-x");
-    knob.style.removeProperty("--stick-y");
-    fireButton.classList.remove("tank-fire--held");
+    arena.classList.remove("tank-arena--dragging");
   }
 
   function showResult() {
     const won = world.phase === "won";
     stage.dataset.tankPhase = world.phase;
-    controls.hidden = true;
-    bossBanner.hidden = true;
-    resetPointers();
+    hint.hidden = true;
+    banner.hidden = true;
+    resetPointer();
     saveGameResult("tanks", world.defeated + (won ? 1 : 0), won ? "tank-champion" : undefined);
     result.querySelector(".tank-result-badge").textContent = won ? "🏆" : "🔧";
     result.querySelector("h2").textContent = won ? "Ти здолав боса!" : "Танчик на перепочинку";
@@ -166,33 +146,27 @@ export function mount(container, { sound, events, onExit }) {
     replay.focus({ preventScroll: true });
   }
 
-  function readInput() {
-    let x = stickX;
-    let y = stickY;
-    for (const key of keys) {
-      const direction = keysByDirection[key];
-      if (!direction) continue;
-      x += direction[0];
-      y += direction[1];
-    }
-    return { x, y, fire: fireQueued || firePointer !== null || keys.has("Space") };
+  function showBanner(text) {
+    banner.textContent = text;
+    banner.hidden = false;
+    bannerUntil = world.elapsed + 1.8;
   }
 
   function frame(now) {
     frameId = 0;
     if (paused || world.phase !== "playing" || stage.dataset.tankPhase !== "playing") return;
-    const signals = stepWorld(world, readInput(), previousFrame ? (now - previousFrame) / 1000 : 0);
+    const direction = [...keys].reduce((sum, key) => sum + directions[key], 0);
+    const signals = stepWorld(world, { targetX: nextDragX, direction }, previousFrame ? (now - previousFrame) / 1000 : 0);
+    nextDragX = null;
     previousFrame = now;
-    if (signals.fired) {
-      fireQueued = false;
-      sound.play("tap");
-    }
     if (signals.rivalHit) sound.play("star");
-    if (signals.bossArrived) {
-      bossBanner.hidden = false;
-      bannerUntil = world.elapsed + 2.2;
+    if (signals.picked) {
+      const { icon, title } = WEAPONS[signals.picked];
+      showBanner(`${icon} Нова зброя: ${title}!`);
+      sound.play("win");
     }
-    if (!bossBanner.hidden && world.elapsed >= bannerUntil) bossBanner.hidden = true;
+    if (signals.bossArrived) showBanner("⭐ Виїхав великий танчик!");
+    if (!banner.hidden && world.elapsed >= bannerUntil) banner.hidden = true;
     updateHud();
     if (context) paintWorld(context, world, palette);
     if (world.phase === "playing") frameId = requestAnimationFrame(frame);
@@ -209,7 +183,7 @@ export function mount(container, { sound, events, onExit }) {
     event.preventDefault();
     if (paused || stage.dataset.tankPhase !== "setup") return;
     selectColor();
-    resetPointers();
+    resetPointer();
     world = createWorld(world.width, world.height);
     previousFrame = 0;
     lastHud = "";
@@ -217,8 +191,8 @@ export function mount(container, { sound, events, onExit }) {
     setup.hidden = true;
     result.hidden = true;
     hud.hidden = false;
-    controls.hidden = false;
-    bossBanner.hidden = true;
+    hint.hidden = false;
+    banner.hidden = true;
     resize();
     updateHud();
     sound.play("tap");
@@ -235,68 +209,50 @@ export function mount(container, { sound, events, onExit }) {
     setup.querySelector("button").focus({ preventScroll: true });
   }
 
-  function moveStick(event) {
-    if (steerPointer !== event.pointerId) return;
-    const area = stick.getBoundingClientRect();
-    const radius = area.width * .34;
-    const x = event.clientX - area.left - area.width / 2;
-    const y = event.clientY - area.top - area.height / 2;
-    const divisor = Math.max(radius, Math.hypot(x, y));
-    stickX = x / divisor;
-    stickY = y / divisor;
-    knob.style.setProperty("--stick-x", `${stickX * radius}px`);
-    knob.style.setProperty("--stick-y", `${stickY * radius}px`);
+  function pointInArena(event) {
+    const rect = arena.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) * world.width / rect.width,
+      y: (event.clientY - rect.top) * world.height / rect.height,
+      touchRadius: Math.max(38, 42 * world.width / rect.width),
+    };
   }
 
-  function stopStick(event) {
-    if (steerPointer !== event.pointerId) return;
-    steerPointer = null;
-    stickX = stickY = 0;
-    knob.style.removeProperty("--stick-x");
-    knob.style.removeProperty("--stick-y");
+  function steer(event) {
+    if (dragPointer !== event.pointerId) return;
+    nextDragX = pointInArena(event).x - dragOffset;
   }
 
-  function stopFire(event) {
-    if (firePointer !== event.pointerId) return;
-    firePointer = null;
-    fireButton.classList.remove("tank-fire--held");
+  function release(event) {
+    if (dragPointer !== event.pointerId) return;
+    if (event.type === "pointerup") steer(event);
+    else nextDragX = null;
+    dragPointer = null;
+    arena.classList.remove("tank-arena--dragging");
   }
 
-  stick.addEventListener("pointerdown", (event) => {
-    if (paused || steerPointer !== null || event.button !== 0) return;
+  arena.addEventListener("pointerdown", (event) => {
+    if (stage.dataset.tankPhase !== "playing" || paused || dragPointer !== null || event.button !== 0) return;
+    const { x, y, touchRadius } = pointInArena(event);
+    if (Math.abs(x - world.player.x) > touchRadius || Math.abs(y - world.player.y) > touchRadius) return;
     event.preventDefault();
-    steerPointer = event.pointerId;
-    stick.setPointerCapture(event.pointerId);
-    moveStick(event);
+    dragPointer = event.pointerId;
+    dragOffset = x - world.player.x;
+    arena.setPointerCapture(event.pointerId);
+    arena.classList.add("tank-arena--dragging");
   }, listen);
-  stick.addEventListener("pointermove", moveStick, listen);
-  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    stick.addEventListener(type, stopStick, listen);
-    fireButton.addEventListener(type, stopFire, listen);
-  }
-  fireButton.addEventListener("pointerdown", (event) => {
-    if (paused || firePointer !== null || event.button !== 0) return;
-    firePointer = event.pointerId;
-    fireQueued = true;
-    fireButton.setPointerCapture(event.pointerId);
-    fireButton.classList.add("tank-fire--held");
-  }, listen);
-  fireButton.addEventListener("click", (event) => {
-    if (!paused && event.detail === 0) fireQueued = true;
-  }, listen);
+  arena.addEventListener("pointermove", steer, listen);
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) arena.addEventListener(type, release, listen);
   window.addEventListener("keydown", (event) => {
-    if (stage.dataset.tankPhase !== "playing" || paused || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (!keysByDirection[event.code] && event.code !== "Space") return;
-    if (event.code === "Space" && event.target instanceof HTMLButtonElement && event.target !== fireButton) return;
+    if (stage.dataset.tankPhase !== "playing" || paused || event.metaKey || event.ctrlKey || event.altKey || !directions[event.code]) return;
     event.preventDefault();
     keys.add(event.code);
-    if (event.code === "Space") fireQueued = true;
   }, listen);
   window.addEventListener("keyup", (event) => keys.delete(event.code), listen);
-  window.addEventListener("blur", resetPointers, listen);
+  window.addEventListener("blur", resetPointer, listen);
   events.addEventListener("pause", () => {
     paused = true;
-    resetPointers();
+    resetPointer();
     cancelAnimationFrame(frameId);
     frameId = 0;
   }, listen);

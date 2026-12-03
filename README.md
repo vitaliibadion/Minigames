@@ -7,7 +7,7 @@ A zero-cost, child-friendly mini-game platform for a father and son to imagine, 
 - **Комікс-клуб**, a Ukrainian comic-style arcade with a large illustrated play card, a sticker shelf, and an idea workshop.
 - **Зоряний патруль** (originally Star Garden), a forgiving demonstration game with large touch targets, audio cues, pause/restart/home controls, and an untimed star hunt.
 - **Драконяча печера**, a timed egg hunt with four dragon colors and an animated campfire finale. Enter a player name to track on-device records and rewards separately for 30- and 60-second rounds. Open the game with `?game=dragon-cave` or the leaderboard with `?page=leaderboard`.
-- **Танчики**, a top-down toy arena with a touch joystick, a separate fire button, four player colors, and a multi-hit boss. Open it with `?game=tanks`. Arrow keys or WASD and Space also work.
+- **Танчики**, a top-down toy arena with automatic fire, one-finger horizontal dragging, falling weapon bonuses, two enemy waves, and a multi-hit boss. Open it with `?game=tanks`. Left/right arrows or A and D also work.
 - An optional player name and favorite game idea saved only on the current device. Open the person icon to add or clear the name.
 - Local-only saved preferences, play counts, best scores, and achievements. No personal data, analytics, ads, accounts, or external requests.
 - Progressive Web App metadata and offline caching, so the arcade can be added to an iPad Home Screen.

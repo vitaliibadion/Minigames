@@ -1,48 +1,65 @@
-export const SMALL_TOTAL = 4;
+const WAVES = [2, 3];
+const COLUMNS = 3;
+export const SMALL_TOTAL = WAVES.reduce((total, rows) => total + rows * COLUMNS, 0);
 export const BOSS_HEALTH = 8;
 export const PLAYER_HEALTH = 3;
 
-const startPositions = [[.50, .20], [.24, .26], [.80, .18], [.72, .29]];
+export const WEAPONS = {
+  basic: { title: "Звичайна", icon: "•", shots: [[0, 0]], delay: .32, color: "#fff38a" },
+  twin: { title: "Подвійна", icon: "••", shots: [[-9, 0], [9, 0]], delay: .30, color: "#83f8ee" },
+  fan: { title: "Віяло", icon: "✴", shots: [[0, -.26], [0, 0], [0, .26]], delay: .32, color: "#ffd785" },
+  rapid: { title: "Швидка", icon: "ϟ", shots: [[0, 0]], delay: .15, color: "#e8acff" },
+};
+
+const bonuses = ["twin", "fan", "rapid"];
+const baseFacing = -Math.PI / 2;
+const rivalFacing = Math.PI / 2;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-export function turnTowards(current, target, amount) {
-  const delta = Math.atan2(Math.sin(target - current), Math.cos(target - current));
-  return current + clamp(delta, -amount, amount);
+function playerRow(world) {
+  return Math.min(world.height * .87, world.height - 29);
 }
 
-function inArena(world, tank) {
-  const margin = tank.radius + 9;
-  tank.x = clamp(tank.x, margin, world.width - margin);
-  tank.y = clamp(tank.y, margin, world.height - margin);
+function laneBound(world, radius) {
+  const margin = radius + 12;
+  return [margin, world.width - margin];
 }
 
-function makeEnemy(world, boss) {
-  const index = world.spawned;
-  const [x, y] = boss ? [world.player.x > world.width / 2 ? .27 : .73, .17] : startPositions[index];
-  return {
-    x: x * world.width, y: y * world.height,
-    angle: Math.PI / 2, aim: Math.PI / 2,
-    radius: boss ? 33 : 17, hp: boss ? BOSS_HEALTH : 1,
-    cooldown: boss ? 1.15 : 1.05 + index % 2 * .7,
-    boss, drift: index % 2 ? -1 : 1, entry: boss ? .7 : .22,
-  };
-}
-
-function fillWave(world) {
-  while (world.enemies.length < 2 && world.spawned < SMALL_TOTAL) {
-    world.enemies.push(makeEnemy(world, false));
-    world.spawned += 1;
+function placeFormation(world) {
+  const offset = world.formation.offset;
+  const depth = world.formation.depth;
+  const spacing = Math.min(world.height * .115, 57);
+  for (const tank of world.enemies) {
+    tank.x = world.width * (.25 + tank.column * .25 + offset);
+    tank.y = world.height * (.13 + depth) + tank.row * spacing;
   }
+}
+
+function spawnWave(world) {
+  const rows = WAVES[world.wave];
+  world.formation = { offset: 0, direction: world.wave % 2 ? -1 : 1, depth: 0, wait: .8 };
+  world.rivalCooldown = 1.8;
+  world.enemies = Array.from({ length: rows * COLUMNS }, (_, index) => {
+    const column = index % COLUMNS;
+    const row = Math.floor(index / COLUMNS);
+    return {
+      x: 0, y: 0, column, row, angle: rivalFacing, aim: rivalFacing, radius: 17,
+      hp: 1, boss: false, drift: (column + row) % 2 === 0 ? 1 : -1,
+    };
+  });
+  placeFormation(world);
 }
 
 export function createWorld(width, height) {
   const world = {
     width, height,
-    player: { x: width * .50, y: height * .77, radius: 19, angle: -Math.PI / 2, targetAngle: -Math.PI / 2, hp: PLAYER_HEALTH, invincible: 0, cooldown: 0 },
-    enemies: [], bullets: [], puffs: [],
-    elapsed: 0, spawned: 0, defeated: 0, bossAppeared: false, phase: "playing",
+    player: { x: width / 2, y: 0, radius: 20, angle: baseFacing, hp: PLAYER_HEALTH, invincible: 0, cooldown: 0 },
+    enemies: [], bullets: [], puffs: [], drops: [],
+    defeated: 0, elapsed: 0, wave: 0, formation: null, rivalCooldown: 0, shooterCursor: 0, bossAppeared: false,
+    bonusIndex: 0, weapon: "basic", phase: "playing",
   };
-  fillWave(world);
+  world.player.y = playerRow(world);
+  spawnWave(world);
   return world;
 }
 
@@ -51,67 +68,91 @@ export function resizeWorld(world, width, height) {
   const scaleY = height / world.height;
   world.width = width;
   world.height = height;
-  for (const entity of [world.player, ...world.enemies, ...world.bullets, ...world.puffs]) {
+  for (const entity of [world.player, ...world.enemies, ...world.bullets, ...world.puffs, ...world.drops]) {
     entity.x *= scaleX;
     entity.y *= scaleY;
   }
-  for (const tank of [world.player, ...world.enemies]) inArena(world, tank);
+  world.player.x = clamp(world.player.x, ...laneBound(world, world.player.radius));
+  world.player.y = playerRow(world);
+  if (!world.bossAppeared) placeFormation(world);
 }
 
-function fire(world, tank, team) {
-  const angle = tank.aim ?? tank.angle;
-  const speed = team === "player" ? 335 : (tank.boss ? 152 : 130);
-  const reach = tank.radius + (tank.boss ? 14 : 9);
-  const dx = Math.cos(angle);
-  const dy = Math.sin(angle);
+function addShot(world, { team, x, y, angle, speed, radius, color }) {
   world.bullets.push({
-    team, x: tank.x + dx * reach, y: tank.y + dy * reach,
-    vx: dx * speed, vy: dy * speed, radius: tank.boss ? 6 : 4.6, life: 3.2,
+    team, x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, radius, color, life: 7,
   });
 }
 
 function movePlayer(world, input, dt, signals) {
   const player = world.player;
-  const magnitude = Math.hypot(input.x, input.y);
   player.cooldown = Math.max(0, player.cooldown - dt);
   player.invincible = Math.max(0, player.invincible - dt);
-  if (magnitude > .12) {
-    const limit = Math.max(1, magnitude);
-    player.targetAngle = Math.atan2(input.y, input.x);
-    player.x += input.x / limit * 169 * dt;
-    player.y += input.y / limit * 169 * dt;
-    inArena(world, player);
+  const bounds = laneBound(world, player.radius);
+  const target = Number.isFinite(input.targetX) ? input.targetX : player.x + (input.direction || 0) * 230 * dt;
+  player.x = clamp(target, ...bounds);
+  if (player.cooldown > 0) return;
+
+  const weapon = WEAPONS[world.weapon];
+  for (const [offset, angle] of weapon.shots) {
+    addShot(world, {
+      team: "player", x: player.x + offset, y: player.y - 28, angle: baseFacing + angle,
+      speed: 415, radius: 5, color: weapon.color,
+    });
   }
-  player.angle = turnTowards(player.angle, player.targetAngle, 18 * dt);
-  if (input.fire && player.cooldown === 0) {
-    fire(world, player, "player");
-    player.cooldown = .23;
-    signals.fired = true;
+  player.cooldown = weapon.delay;
+  signals.fired = true;
+}
+
+function shootRival(world, tank) {
+  const offsets = tank.boss ? [-19, 19] : [0];
+  for (const offset of offsets) {
+    addShot(world, {
+      team: "rival", x: tank.x + offset, y: tank.y + tank.radius + 8, angle: rivalFacing,
+      speed: tank.boss ? 145 : 103 + world.wave * 20,
+      radius: tank.boss ? 6 : 4.6, color: "#fd947d",
+    });
   }
 }
 
-function moveEnemies(world, dt) {
-  const player = world.player;
-  for (const tank of world.enemies) {
-    tank.entry = Math.max(0, tank.entry - dt);
-    const dx = player.x - tank.x;
-    const dy = player.y - tank.y;
-    const towardsPlayer = Math.atan2(dy, dx);
-    const distance = Math.hypot(dx, dy);
-    const speed = tank.boss ? 36 : 52;
-    const orbit = distance > (tank.boss ? 218 : 188) ? .58 : 1.82;
-    const direction = towardsPlayer + tank.drift * (orbit + Math.sin(world.elapsed * 1.4) * .22);
-    tank.angle = turnTowards(tank.angle, direction, 4.2 * dt);
-    tank.aim = turnTowards(tank.aim, towardsPlayer, (tank.boss ? 4.6 : 3.1) * dt);
-    tank.x += Math.cos(tank.angle) * speed * dt;
-    tank.y += Math.sin(tank.angle) * speed * dt;
-    inArena(world, tank);
-    tank.cooldown -= dt;
-    const aligned = Math.cos(towardsPlayer - tank.aim) > .91;
-    if (tank.cooldown <= 0 && aligned && tank.entry === 0) {
-      fire(world, tank, "rival");
-      tank.cooldown = tank.boss ? 1.1 : 1.85;
+function moveRivals(world, dt) {
+  world.rivalCooldown -= dt;
+  if (world.bossAppeared) {
+    const [boss] = world.enemies;
+    const [left, right] = laneBound(world, boss.radius + 8);
+    boss.x += boss.drift * dt * 102;
+    if (boss.x < left || boss.x > right) {
+      boss.x = clamp(boss.x, left, right);
+      boss.drift *= -1;
     }
+    if (world.rivalCooldown <= 0) {
+      shootRival(world, boss);
+      world.rivalCooldown = 1.35;
+    }
+    return;
+  }
+
+  const squad = world.formation;
+  squad.wait -= dt;
+  if (squad.wait <= 0) {
+    const speed = (.10 + world.wave * .036 + (1 - world.enemies.length / (WAVES[world.wave] * COLUMNS)) * .05);
+    squad.offset += squad.direction * dt * speed;
+    if (Math.abs(squad.offset) > .16) {
+      squad.offset = clamp(squad.offset, -.16, .16);
+      squad.direction *= -1;
+      squad.depth = Math.min(.13, squad.depth + .026);
+    }
+    placeFormation(world);
+  }
+
+  if (world.rivalCooldown <= 0) {
+    const front = new Map();
+    for (const tank of world.enemies) {
+      if (!front.has(tank.column) || front.get(tank.column).row < tank.row) front.set(tank.column, tank);
+    }
+    const tanks = [...front.values()];
+    shootRival(world, tanks[world.shooterCursor % tanks.length]);
+    world.shooterCursor += 1;
+    world.rivalCooldown = world.wave === 0 ? 2 : 1.55;
   }
 }
 
@@ -131,7 +172,7 @@ function moveShots(world, dt, signals) {
     if (hit === world.player) {
       if (hit.invincible === 0) {
         hit.hp -= 1;
-        hit.invincible = 1.1;
+        hit.invincible = 1.35;
         signals.playerHit = true;
         puff(world, hit.x, hit.y);
       }
@@ -144,25 +185,63 @@ function moveShots(world, dt, signals) {
   });
 }
 
+function moveDrops(world, dt, signals) {
+  const player = world.player;
+  world.drops = world.drops.filter((drop) => {
+    drop.y += dt * Math.max(97, world.height * .20);
+    const nearPlayer = Math.abs(drop.y - player.y) < 27 && Math.abs(drop.x - player.x) < player.radius + drop.radius + 7;
+    if (nearPlayer && player.hp > 0) {
+      world.weapon = drop.weapon;
+      player.cooldown = 0;
+      signals.picked = drop.weapon;
+      return false;
+    }
+    return drop.y < world.height + drop.radius;
+  });
+}
+
+function removeDefeated(world) {
+  const down = world.enemies.filter(({ hp }) => hp === 0);
+  world.enemies = world.enemies.filter(({ hp }) => hp > 0);
+  for (const tank of down) {
+    if (tank.boss) continue;
+    world.defeated += 1;
+    if (world.defeated % 2 === 1) {
+      const weapon = bonuses[world.bonusIndex % bonuses.length];
+      world.bonusIndex += 1;
+      world.drops.push({ x: tank.x, y: tank.y, radius: 14, weapon });
+    }
+  }
+  return down.some(({ boss }) => boss);
+}
+
 export function stepWorld(world, input, seconds) {
-  const signals = { fired: false, playerHit: false, rivalHit: false, bossArrived: false };
+  const signals = { fired: false, playerHit: false, rivalHit: false, bossArrived: false, picked: null };
   if (world.phase !== "playing") return signals;
   const dt = clamp(seconds, 0, .04);
   world.elapsed += dt;
   movePlayer(world, input, dt, signals);
-  moveEnemies(world, dt);
+  moveRivals(world, dt);
   moveShots(world, dt, signals);
+  moveDrops(world, dt, signals);
   world.puffs = world.puffs.filter((effect) => (effect.life -= dt) > 0);
 
-  const down = world.enemies.filter(({ hp }) => hp === 0);
-  world.enemies = world.enemies.filter(({ hp }) => hp > 0);
-  world.defeated += down.filter(({ boss }) => !boss).length;
+  const defeatedBoss = removeDefeated(world);
   if (world.player.hp === 0) world.phase = "lost";
-  else if (down.some(({ boss }) => boss)) world.phase = "won";
-  else if (world.defeated === SMALL_TOTAL && !world.bossAppeared) {
-    world.bossAppeared = true;
-    world.enemies.push(makeEnemy(world, true));
-    signals.bossArrived = true;
-  } else fillWave(world);
+  else if (defeatedBoss) world.phase = "won";
+  else if (world.enemies.length === 0) {
+    if (world.wave < WAVES.length - 1) {
+      world.wave += 1;
+      spawnWave(world);
+    } else {
+      world.bossAppeared = true;
+      world.enemies.push({
+        x: world.width * .35, y: world.height * .20, angle: rivalFacing, aim: rivalFacing,
+        radius: 33, hp: BOSS_HEALTH, boss: true, drift: 1,
+      });
+      world.rivalCooldown = 1.55;
+      signals.bossArrived = true;
+    }
+  }
   return signals;
 }

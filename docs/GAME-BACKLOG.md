@@ -47,8 +47,9 @@ The transparent sprite in [assets/dragon-rainbow.webp](../assets/dragon-rainbow.
 
 ## Танчики
 
-- Four colors, including rainbow, and 360° movement and aiming with a touch joystick and a separate fire button.
-- Four moving, firing rivals lead to a larger boss with eight hit points and its own fire.
+- Four colors, including rainbow, automatic fire, and one-finger horizontal dragging.
+- Two moving formations (15 small tanks in total) lead to a larger boss with eight hit points and its own fire.
+- Falling bonuses grant twin, fan, or rapid shots until another bonus is caught or the round ends.
 - Three hearts, a brief shield after a hit, unlimited retries, and the **Чемпіон арени** sticker after winning.
 
 ## Next game

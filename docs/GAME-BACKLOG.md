@@ -48,9 +48,9 @@ The transparent sprite in [assets/dragon-rainbow.webp](../assets/dragon-rainbow.
 ## Танчики
 
 - Four colors, including rainbow, automatic fire, and one-finger horizontal dragging.
-- Two moving formations (15 small tanks in total) lead to a larger boss with eight hit points and its own fire.
-- Falling bonuses grant twin, fan, or rapid shots until another bonus is caught or the round ends.
-- Three hearts, a brief shield after a hit, unlimited retries, and the **Чемпіон арени** sticker after winning.
+- Three difficulty settings change the number, movement, and firing rate of rival tanks. Each of the three levels has two formations and a boss with parallel shots, a fan of shots, or marked firing lanes.
+- Falling upgrades grant twin, fan, rapid fire, laser, or a shot that damages nearby tanks. Perks include a 10-second shield and eight seconds of slower rivals and rival shots.
+- Three hearts refresh at each level, with unlimited retries and the **Чемпіон арени** sticker after beating all three bosses.
 
 ## Next game
 

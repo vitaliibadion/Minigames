@@ -66,7 +66,7 @@ function renderHome(focusId) {
           <div class="mission-copy">
             <p class="mission-kicker" id="welcome-player"></p>
             <h2 id="tank-mission-title">Танчики</h2>
-            <p class="mission-description">Керуй одним пальцем і лови бонуси, що падають!</p>
+            <p class="mission-description">Три рівні, три боси й бонуси, що падають!</p>
           </div>
           <div class="mission-art" aria-hidden="true">
             <canvas id="tanks-cover" width="960" height="660"></canvas>

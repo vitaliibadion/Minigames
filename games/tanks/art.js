@@ -1,0 +1,189 @@
+export const TANK_COLORS = [
+  { id: "rainbow", title: "Веселковий", swatch: "#f85f7c, #faaf49, #f8de6b, #62d587, #5fd6ef, #6d79fa, #c18ced", body: "#ffe685", accent: "#fc91be" },
+  { id: "green", title: "Зелений", swatch: "#bded73, #64b982", body: "#7ada8f", accent: "#d8f385" },
+  { id: "blue", title: "Синій", swatch: "#9ce5ff, #637be4", body: "#71bdff", accent: "#c5eafb" },
+  { id: "red", title: "Червоний", swatch: "#ffbc81, #ea5a74", body: "#fc8c88", accent: "#ffd1a0" },
+];
+
+const ink = "#181b36";
+const smallTanks = [
+  { body: "#fa9c60", accent: "#ffd37a" },
+  { body: "#b182e8", accent: "#ebc4fa" },
+];
+const bossTank = { body: "#646896", accent: "#ffb36e" };
+
+function box(ctx, x, y, w, h, r, fill, stroke) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+  }
+}
+
+function disk(ctx, x, y, radius, fill, stroke) {
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+  }
+}
+
+export function paintTrack(ctx, width, height) {
+  const center = ctx.createLinearGradient(0, 0, width * .7, height);
+  center.addColorStop(0, "#def7c3");
+  center.addColorStop(1, "#9edac4");
+  ctx.fillStyle = "#417a79";
+  ctx.fillRect(0, 0, width, height);
+  const edge = Math.max(12, Math.min(width, height) * .03);
+  ctx.lineWidth = 2.4;
+  box(ctx, edge, edge, width - edge * 2, height - edge * 2, 26, center, "#294d5c");
+
+  ctx.save();
+  ctx.clip();
+  const grid = 33;
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "#4d928a35";
+  ctx.beginPath();
+  for (let x = edge; x < width; x += grid) {
+    ctx.moveTo(x, edge);
+    ctx.lineTo(x, height - edge);
+  }
+  for (let y = edge; y < height; y += grid) {
+    ctx.moveTo(edge, y);
+    ctx.lineTo(width - edge, y);
+  }
+  ctx.stroke();
+
+  for (const [x, y] of [[.25, .27], [.75, .27], [.25, .73], [.75, .73]]) {
+    disk(ctx, x * width, y * height, 23, "#fbffe961", "#ffffff93");
+    disk(ctx, x * width, y * height, 5, "#73b7a099");
+  }
+
+  ctx.strokeStyle = "#ffffffbd";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 8]);
+  ctx.beginPath();
+  ctx.moveTo(width / 2, edge * 2);
+  ctx.lineTo(width / 2, height - edge * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  disk(ctx, width / 2, height / 2, 43, "#fffce035", "#ffffffa6");
+  ctx.restore();
+
+  const pad = edge + 7;
+  for (const [x, y] of [[pad, pad], [width - pad - 22, pad], [pad, height - pad - 9], [width - pad - 22, height - pad - 9]]) {
+    box(ctx, x, y, 22, 9, 3, "#fbcc6d", "#315767");
+  }
+}
+
+function paintTank(ctx, tank, palette, player = false) {
+  const scale = tank.radius / 18;
+  ctx.save();
+  ctx.translate(tank.x, tank.y + scale * 3);
+  ctx.scale(scale, scale * .73);
+  if (player) disk(ctx, 0, 1, 25, "#edfffa37", "#f7fff0a2");
+  disk(ctx, 0, 1, 18, "#28314349");
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(tank.x, tank.y);
+  ctx.scale(scale, scale);
+  if (tank.entry > 0) ctx.globalAlpha = .68;
+  ctx.lineWidth = 1.65;
+  let paint = palette.body;
+  if (palette.id === "rainbow") {
+    paint = ctx.createLinearGradient(-17, -10, 15, 11);
+    palette.swatch.split(", ").forEach((color, index, list) => paint.addColorStop(index / (list.length - 1), color));
+  }
+
+  ctx.save();
+  ctx.rotate(tank.angle);
+  for (const track of [-15, 9]) {
+    box(ctx, -19, track, 38, 6, 3, "#374451", ink);
+    for (let x = -14; x < 17; x += 8) box(ctx, x, track + 1.5, 3, 3, 1.3, "#81909d");
+  }
+  box(ctx, -17, -10.5, 33, 21, 5.2, paint, ink);
+  box(ctx, -15, -7, 5, 14, 2, palette.accent, ink);
+  box(ctx, 10.5, -8, 4.7, 4, 1.3, "#fff5c3", ink);
+  box(ctx, 10.5, 4, 4.7, 4, 1.3, "#fff5c3", ink);
+  ctx.restore();
+
+  ctx.rotate(tank.aim ?? tank.angle);
+  box(ctx, 2, -3.2, tank.boss ? 24 : 22, 6.4, 3, palette.accent, ink);
+  box(ctx, tank.boss ? 22 : 20, -4.2, 6, 8.4, 2.8, "#414c6e", ink);
+  disk(ctx, -1.5, 0, 8.2, palette.accent, ink);
+  disk(ctx, -1.5, 0, 4, player ? "#fff6be" : "#59657e");
+  if (tank.boss) {
+    box(ctx, -9, -1.7, 14, 3.4, 1.2, "#f7e592");
+  } else if (player) {
+    disk(ctx, 0, 0, 2, "#f9ffff");
+  }
+  ctx.restore();
+}
+
+export function paintWorld(ctx, world, playerColor) {
+  ctx.clearRect(0, 0, world.width, world.height);
+  for (const effect of world.puffs) {
+    const duration = effect.large ? .44 : .24;
+    const expansion = 1 - effect.life / duration;
+    ctx.save();
+    ctx.globalAlpha = (1 - expansion) * .8;
+    const radius = 4 + expansion * (effect.large ? 34 : 18);
+    disk(ctx, effect.x, effect.y, radius, "#ffda77");
+    disk(ctx, effect.x, effect.y, radius * .55, "#fff9d8");
+    ctx.restore();
+  }
+  for (const tank of world.enemies) paintTank(ctx, tank, tank.boss ? bossTank : smallTanks[tank.drift > 0 ? 0 : 1]);
+  if (world.player.hp > 0) {
+    ctx.save();
+    const { x, y, angle } = world.player;
+    for (let i = 0; i < 4; i += 1) {
+      const length = 38 + i * 10;
+      ctx.globalAlpha = .68 - i * .12;
+      disk(ctx, x + Math.cos(angle) * length, y + Math.sin(angle) * length, 2.5 - i * .22, "#fffbde", "#304957");
+    }
+    ctx.globalAlpha = 1;
+    if (world.player.invincible > 0) {
+      disk(ctx, world.player.x, world.player.y, 26, "#63d9ef6e", "#fff4b8");
+      ctx.globalAlpha = .8;
+    }
+    paintTank(ctx, world.player, playerColor, true);
+    ctx.restore();
+  }
+  for (const shot of world.bullets) {
+    ctx.lineWidth = 1.5;
+    disk(ctx, shot.x, shot.y, shot.radius, shot.team === "player" ? "#fff787" : "#fc8d79", ink);
+  }
+}
+
+export function drawTanksCover(canvas) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const { width, height } = canvas;
+  paintTrack(ctx, width, height);
+  paintTank(ctx, { x: width * .71, y: height * .38, radius: height * .13, angle: 2.32, boss: true }, bossTank);
+  paintTank(ctx, { x: width * .27, y: height * .35, radius: height * .065, angle: .80 }, smallTanks[1]);
+  paintTank(ctx, { x: width * .38, y: height * .67, radius: height * .114, angle: -.65 }, TANK_COLORS[0], true);
+  ctx.lineWidth = 3;
+  disk(ctx, width * .52, height * .51, height * .018, "#fff787", ink);
+  disk(ctx, width * .57, height * .45, height * .014, "#f8d784", ink);
+}
+
+export function drawTankPreview(canvas, palette) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  paintTank(ctx, { x: canvas.width * .48, y: canvas.height * .56, radius: canvas.height * .27, angle: -.53 }, palette, true);
+}

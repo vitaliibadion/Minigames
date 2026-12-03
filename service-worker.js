@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "our-little-arcade-";
-const CACHE = CACHE_PREFIX + "v4";
+const CACHE = CACHE_PREFIX + "v5";
 const LOCAL_PREVIEW = ["localhost", "127.0.0.1", "[::1]"].includes(self.location.hostname);
 const ASSETS = [
   "./",
@@ -11,6 +11,10 @@ const ASSETS = [
   "./core/storage.js",
   "./core/sound.js",
   "./games/index.js",
+  "./games/tanks/art.js",
+  "./games/tanks/engine.js",
+  "./games/tanks/game.js",
+  "./games/tanks/tanks.css",
   "./games/dragon-cave/art.js",
   "./games/dragon-cave/board.js",
   "./games/dragon-cave/game.js",

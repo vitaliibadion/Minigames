@@ -45,6 +45,12 @@ The transparent sprite in [assets/dragon-rainbow.webp](../assets/dragon-rainbow.
 
 > Use case: game character sprite. Generate one full-body lifelike rainbow dragon as an isolated transparent game asset. A believable living fantasy animal with realistic reptile anatomy and detailed overlapping lizard scales, two horns, four legs, long curved tail, and two batlike leathery wings. Friendly alert eyes, dignified and safe for a five-year-old, mouth slightly parted and no threatening pose. Three-quarter side profile facing right, head on the right, entire wing tips and tail inside the image. One nearer wing raised to show its membrane. The color must unmistakably include all seven distinct rainbow hues in sizeable patches: red and orange at the head and neck crest, golden yellow shoulders, emerald green flanks, bright blue wing panels, indigo feet, violet tail and wing edges. Rich saturated colors integrated into actual scales and membranes, lifelike highlights and shadow over every region, never a flat rainbow sticker. Naturalistic fantasy wildlife rendering, crisp silhouette, studio lighting, full body with tight but ample margin, landscape orientation. No scenery, surface, cast shadow, flame, text, watermarks or other subjects. Genuinely transparent background.
 
+## Танчики
+
+- Four colors, including rainbow, and 360° movement and aiming with a touch joystick and a separate fire button.
+- Four moving, firing rivals lead to a larger boss with eight hit points and its own fire.
+- Three hearts, a brief shield after a hit, unlimited retries, and the **Чемпіон арени** sticker after winning.
+
 ## Next game
 
 Status: idea discovery. Start with one question: **Who should be the hero of our next game?**

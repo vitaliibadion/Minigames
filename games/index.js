@@ -1,5 +1,11 @@
 export const games = [
   {
+    id: "tanks",
+    title: "Танчики",
+    events: new EventTarget(),
+    load: () => import("./tanks/game.js"),
+  },
+  {
     id: "dragon-cave",
     title: "Драконяча печера",
     events: new EventTarget(),

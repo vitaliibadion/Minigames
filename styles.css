@@ -1,5 +1,6 @@
 @import url("./games/star-garden/star-garden.css");
 @import url("./games/dragon-cave/dragon-cave.css");
+@import url("./games/tanks/tanks.css");
 
 :root {
   color-scheme: light;
@@ -178,6 +179,11 @@ h1, h2, h3, p { margin: 0; }
   background: linear-gradient(127deg, #f8eaff 44%, #ffd696);
 }
 .mission-comic--dragon .mission-art { background: #2f2a59; }
+.mission-comic--tanks .mission-copy {
+  background: linear-gradient(128deg, #f9f9cb 41%, #a9e3be);
+}
+.mission-comic--tanks .mission-art { background: #417a79; }
+.mission-comic--dragon { margin-top: 20px; }
 .mission-comic--patrol { margin-top: 20px; min-height: 0; }
 .mission-comic--patrol .mission-copy { padding-top: 22px; }
 .mission-comic--patrol .mission-copy h2 { margin-top: 0; font-size: clamp(1.95rem, 4.5vw, 3.15rem); }

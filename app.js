@@ -3,6 +3,7 @@ import { createSoundPlayer } from "./core/sound.js";
 import { games } from "./games/index.js";
 import { drawCover } from "./games/dragon-cave/art.js";
 import { renderLeaderboard } from "./games/dragon-cave/board.js";
+import { drawTanksCover } from "./games/tanks/art.js";
 
 const app = document.querySelector("#app");
 const sound = createSoundPlayer(() => getPreferences().sound);
@@ -40,6 +41,7 @@ function renderHome(focusId) {
   const preferences = getPreferences();
   const hasStarBadge = progress.achievements.includes("star-friend");
   const hasDragonBadge = progress.achievements.includes("dragon-friend");
+  const hasTankBadge = progress.achievements.includes("tank-champion");
   const favorite = ideas.find((idea) => idea.id === preferences.idea);
 
   app.innerHTML = `
@@ -60,9 +62,22 @@ function renderHome(focusId) {
       </header>
 
       <main class="arcade-main">
-        <section class="mission-comic mission-comic--dragon" aria-labelledby="dragon-mission-title">
+        <section class="mission-comic mission-comic--tanks" aria-labelledby="tank-mission-title">
           <div class="mission-copy">
             <p class="mission-kicker" id="welcome-player"></p>
+            <h2 id="tank-mission-title">Танчики</h2>
+            <p class="mission-description">Обери колір і зустрінь великого боса на іграшковій арені!</p>
+          </div>
+          <div class="mission-art" aria-hidden="true">
+            <canvas id="tanks-cover" width="960" height="660"></canvas>
+          </div>
+          <button class="mission-link" type="button" data-game="tanks" aria-label="Грати в Танчики">
+            <span class="play-button"><span aria-hidden="true">▶</span> Грати</span>
+          </button>
+        </section>
+
+        <section class="mission-comic mission-comic--dragon" aria-labelledby="dragon-mission-title">
+          <div class="mission-copy">
             <h2 id="dragon-mission-title">Драконяча<br /> печера</h2>
             <p class="mission-description">Збери яйця й зігрій дракончиків!</p>
           </div>
@@ -104,6 +119,13 @@ function renderHome(focusId) {
                 <p>${hasDragonBadge ? "Дракончики вже гріються біля багаття!" : "Допоможи вилупитися хоча б одному дракончику."}</p>
               </div>
             </div>
+            <div class="sticker-row">
+              <span class="sticker-stamp ${hasTankBadge ? "sticker-stamp--earned" : ""}" aria-hidden="true">${hasTankBadge ? "🏆" : "🛞"}</span>
+              <div>
+                <h3>Чемпіон арени</h3>
+                <p>${hasTankBadge ? "Великого танчика подолано!" : "Подолай великого танчика."}</p>
+              </div>
+            </div>
           </section>
 
           <section class="club-panel idea-panel" aria-labelledby="ideas-title">
@@ -119,6 +141,7 @@ function renderHome(focusId) {
     </div>`;
 
   document.querySelector("#welcome-player").textContent = preferences.playerName ? `Привіт, ${preferences.playerName}!` : "Час для пригод!";
+  drawTanksCover(document.querySelector("#tanks-cover"));
   drawCover(document.querySelector("#dragon-cover"));
   document.querySelector("#home-sound").addEventListener("click", toggleSound);
   document.querySelector("#player-settings").addEventListener("click", showPlayerSettings);
@@ -249,6 +272,11 @@ function restartGame() {
 function pauseGame() {
   if (!activeGame || pauseDialog) return;
   const game = activeGame;
+  const pauseMessage = {
+    "dragon-cave": "Дракон зачекає на тебе.",
+    "star-garden": "Зірки зачекають на тебе.",
+    tanks: "Танчики зачекають на тебе.",
+  }[game.id];
   game.events.dispatchEvent(new Event("pause"));
   window.speechSynthesis?.cancel();
 
@@ -259,7 +287,7 @@ function pauseGame() {
     <form method="dialog">
       <p class="modal-card__emoji" aria-hidden="true">🌙</p>
       <h2 id="pause-title">Перепочинок</h2>
-      <p>${game.id === "dragon-cave" ? "Дракон зачекає на тебе." : "Зірки зачекають на тебе."}</p>
+      <p>${pauseMessage}</p>
       <button class="primary-button" type="submit" autofocus>▶ Далі грати</button>
     </form>`;
   pauseDialog = dialog;
@@ -274,7 +302,7 @@ function pauseGame() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  const playing = ".tap-star, .star-milestone:not(:empty), [data-cave-phase='playing'], [data-cave-phase='finale']";
+  const playing = ".tap-star, .star-milestone:not(:empty), [data-cave-phase='playing'], [data-cave-phase='finale'], [data-tank-phase='playing']";
   if (document.hidden && document.querySelector(playing)) pauseGame();
 });
 const route = new URLSearchParams(location.search);

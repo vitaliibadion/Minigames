@@ -1,36 +1,39 @@
 const assets = new URL("../../assets/shchedryk/", import.meta.url);
+const audio = new URL("solomiya/", assets);
 export const cover = new URL("swallow.webp", assets).href;
-export const fullTrack = new URL("shchedryk-1922.mp3", assets).href;
-export const recordingSource = "https://commons.wikimedia.org/wiki/File:Shchedryk%27s_%22Carol_of_the_Bells%22_(1922).oga";
+export const fullTrack = new URL("complete.mp3", audio).href;
+export const recordingSource = "https://commons.wikimedia.org/wiki/File:%D0%A9%D0%B5%D0%B4%D1%80%D0%B8%D0%BA100challenge-%D1%85%D0%BE%D1%80-%D0%A1%D0%BE%D0%BB%D0%BE%D0%BC%D1%96%D1%8F-%D0%92%D0%93%D0%9F%D0%9A.ogv";
 export const scoreSource = "https://commons.wikimedia.org/wiki/File:%D0%A9%D0%B5%D0%B4%D1%80%D0%B8%D0%BA.pdf";
-export const endOfSong = 73.06;
+export const recordingLicense = "https://creativecommons.org/licenses/by-sa/4.0/";
+export const endOfSong = 77.98;
 
-// Traditional words, following the sung lead in Leontovych's score.
-// Times correspond to the bar entrances in the 1922 recording, including the repeat.
-export const phrases = [
-  ["Щедрик, щедрик, щедрівочка,", 1.18, 3.13],
-  ["Прилетіла ластівочка,", 3.13, 4.97],
-  ["Стала собі щебетати,", 4.97, 6.87],
-  ["Господаря викликати:", 6.87, 8.73],
-  ["Вийди, вийди, господарю,", 8.73, 10.53],
-  ["Подивися на кошару,", 10.53, 12.40],
-  ["Там овечки покотились,", 12.40, 14.30],
-  ["А ягнички народились.", 14.30, 16.18],
-  ["В тебе товар весь хороший,", 16.18, 18.08],
-  ["Будеш мати мірку грошей.", 18.08, 19.98],
-  ["Хоч не гроші, то полова,", 23.77, 25.69],
-  ["В тебе жінка чорноброва.", 25.69, 27.62],
-].map(([words, start, end], index) => ({
-  words, start, end, clip: new URL(`line-${index + 1}.mp3`, assets).href,
-}));
-
+// Bar entrances aligned to the choir's recording, after removing 110.47 seconds of introduction.
 const cues = [
-  ...phrases.slice(0, 10).map(({ start }, index) => [start, index]),
-  [19.98, 8], [21.89, 9], [23.77, 10], [25.69, 11], [27.62, 10], [29.58, 11],
-  [31.48, 0], [33.37, 1], [35.26, 2], [37.17, 3], [39.07, 4], [41.00, 5],
-  [42.90, 6], [44.79, 7], [46.72, 8], [48.63, 9], [50.60, 8], [52.53, 9],
-  [54.41, 10], [56.35, 11], [58.32, 10], [60.28, 11], [62.23, 0], [64.26, 1],
+  [0, 0], [2.14, 1], [4.22, 2], [6.36, 3], [8.54, 4], [10.65, 5],
+  [12.81, 6], [14.91, 7], [17.02, 8], [19.09, 9], [21.21, 8], [23.31, 9],
+  [25.42, 10], [27.55, 11], [29.74, 10], [31.76, 11],
+  [33.97, 0], [36.00, 1], [38.11, 2], [40.23, 3], [42.33, 4], [44.41, 5],
+  [46.49, 6], [48.56, 7], [50.62, 8], [52.71, 9], [54.78, 8], [56.88, 9],
+  [59.10, 10], [61.22, 11], [63.27, 10], [65.38, 11], [67.47, 0], [69.55, 1],
 ];
+
+export const phrases = [
+  "Щедрик, щедрик, щедрівочка,",
+  "Прилетіла ластівочка,",
+  "Стала собі щебетати,",
+  "Господаря викликати:",
+  "Вийди, вийди, господарю,",
+  "Подивися на кошару,",
+  "Там овечки покотились,",
+  "А ягнички народились.",
+  "В тебе товар весь хороший,",
+  "Будеш мати мірку грошей.",
+  "Хоч не гроші, то полова,",
+  "В тебе жінка чорноброва.",
+].map((words, index) => {
+  const first = cues.findIndex(([, line]) => line === index);
+  return { words, start: cues[first][0], end: cues[first + 1][0], clip: new URL(`line-${index + 1}.mp3`, audio).href };
+});
 
 export function phraseAt(seconds) {
   return cues.findLast(([start]) => start <= seconds)?.[1] ?? 0;

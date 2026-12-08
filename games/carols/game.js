@@ -1,4 +1,4 @@
-import { cover, fullTrack, phraseAt, phrases, recordingSource, scoreSource } from "./song.js";
+import { cover, fullTrack, phraseAt, phrases, recordingLicense, recordingSource, scoreSource } from "./song.js";
 
 const instructions = {
   listen: ["🔊", "Послухай", "Послухай, як співає хор."],
@@ -69,9 +69,10 @@ export function mount(container) {
         </details>
         <details class="carol-credits">
           <summary>Про пісню та запис</summary>
-          <p>Українська народна щедрівка в обробці Миколи Леонтовича. Співає Український народний хор під орудою Олександра Кошиця, 1922 рік.</p>
-          <p>Запис із суспільного надбання. Звук вирівняно за гучністю й поділено на навчальні фрагменти.</p>
-          <a href="${recordingSource}" target="_blank" rel="noopener noreferrer">Архівний запис</a>
+          <p>Українська народна щедрівка в обробці Миколи Леонтовича. Співає вінницький хор «Соломія», 2016 рік. Автор запису — Oktoih.</p>
+          <p>Аудіо виділено з відео, вирівняно за гучністю й поділено на навчальні фрагменти. Аудіозаписи поширюються за CC BY-SA 4.0.</p>
+          <a href="${recordingSource}" target="_blank" rel="noopener noreferrer">Оригінальний запис</a>
+          <a href="${recordingLicense}" target="_blank" rel="noopener noreferrer">Ліцензія аудіо</a>
           <a href="${scoreSource}" target="_blank" rel="noopener noreferrer">Ноти й слова</a>
         </details>
       </div>

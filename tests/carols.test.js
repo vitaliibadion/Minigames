@@ -15,16 +15,17 @@ test("the archive contains a physical clip for each illustrated line", async () 
   assert.ok((await stat(new URL(fullTrack))).size > 100_000);
   assert.ok((await stat(new URL(cover))).size > 1000);
   assert.ok((await stat(new URL("pictures.webp", cover))).size > 1000);
+  assert.ok(fullTrack.endsWith("/solomiya/complete.mp3"));
 });
 
 test("the full timeline returns to the opening pictures through the sung repeats", () => {
-  assert.equal(phraseAt(19.97), 9);
-  assert.equal(phraseAt(19.98), 8);
-  assert.equal(phraseAt(24), 10);
-  assert.equal(phraseAt(31.5), 0);
-  assert.equal(phraseAt(34), 1);
-  assert.equal(phraseAt(61), 11);
-  assert.equal(phraseAt(64.5), 1);
+  assert.equal(phraseAt(21.20), 9);
+  assert.equal(phraseAt(21.21), 8);
+  assert.equal(phraseAt(26), 10);
+  assert.equal(phraseAt(34), 0);
+  assert.equal(phraseAt(36), 1);
+  assert.equal(phraseAt(62), 11);
+  assert.equal(phraseAt(72), 1);
 });
 
 test("cached audio responds to Safari byte probes and later range requests", async () => {

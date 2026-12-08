@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "our-little-arcade-";
-const CACHE = CACHE_PREFIX + "v10";
+const CACHE = CACHE_PREFIX + "v11";
 const LOCAL_PREVIEW = ["localhost", "127.0.0.1", "[::1]"].includes(self.location.hostname);
 const ASSETS = [
   "./",
@@ -16,8 +16,8 @@ const ASSETS = [
   "./games/carols/song.js",
   "./assets/shchedryk/swallow.webp",
   "./assets/shchedryk/pictures.webp",
-  "./assets/shchedryk/shchedryk-1922.mp3",
-  ...Array.from({ length: 12 }, (_, index) => `./assets/shchedryk/line-${index + 1}.mp3`),
+  "./assets/shchedryk/solomiya/complete.mp3",
+  ...Array.from({ length: 12 }, (_, index) => `./assets/shchedryk/solomiya/line-${index + 1}.mp3`),
   "./games/car-logos/car-logos.css",
   "./games/car-logos/game.js",
   "./games/car-logos/logos.js",

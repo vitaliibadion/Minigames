@@ -4,7 +4,7 @@ A zero-cost, child-friendly mini-game platform for a father and son to imagine, 
 
 ## What is included
 
-- **Колядки разом**, a picture-led singing lesson for the Ukrainian «Щедрик». Listen to a short line, echo it at your own pace, then sing with the choir. Tap any of the twelve pictures to revisit its line. Open with `?game=carols`. The 1922 public-domain performance by the Ukrainian National Chorus conducted by Oleksandr Koshyts was level-adjusted and cut at musical phrase boundaries. [Original recording](https://commons.wikimedia.org/wiki/File:Shchedryk%27s_%22Carol_of_the_Bells%22_(1922).oga) · [Leontovych's score](https://commons.wikimedia.org/wiki/File:%D0%A9%D0%B5%D0%B4%D1%80%D0%B8%D0%BA.pdf)
+- **Колядки разом**, a picture-led singing lesson for the Ukrainian «Щедрик». Listen to a short line, echo it at your own pace, then sing with the choir. Tap any of the twelve pictures to revisit its line. Open with `?game=carols`. The 2016 performance by the Solomiya choir in Vinnytsia was extracted from Oktoih's video, level-adjusted, and cut at musical phrase boundaries. The edited audio is available under CC BY-SA 4.0. [Audio attribution](assets/shchedryk/solomiya/ATTRIBUTION.md) · [Leontovych's score](https://commons.wikimedia.org/wiki/File:%D0%A9%D0%B5%D0%B4%D1%80%D0%B8%D0%BA.pdf)
 
 - **Комікс-клуб**, a Ukrainian comic-style arcade with a large illustrated play card, a sticker shelf, and an idea workshop.
 - **Зоряний патруль** (originally Star Garden), a forgiving demonstration game with large touch targets, audio cues, pause/restart/home controls, and an untimed star hunt.

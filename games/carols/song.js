@@ -1,11 +1,6 @@
+import { createLesson, pictureFrames } from "./lesson-data.js";
+
 const assets = new URL("../../assets/shchedryk/", import.meta.url);
-const audio = new URL("solomiya/", assets);
-export const cover = new URL("swallow.webp", assets).href;
-export const fullTrack = new URL("complete.mp3", audio).href;
-export const recordingSource = "https://commons.wikimedia.org/wiki/File:%D0%A9%D0%B5%D0%B4%D1%80%D0%B8%D0%BA100challenge-%D1%85%D0%BE%D1%80-%D0%A1%D0%BE%D0%BB%D0%BE%D0%BC%D1%96%D1%8F-%D0%92%D0%93%D0%9F%D0%9A.ogv";
-export const scoreSource = "https://commons.wikimedia.org/wiki/File:%D0%A9%D0%B5%D0%B4%D1%80%D0%B8%D0%BA.pdf";
-export const recordingLicense = "https://creativecommons.org/licenses/by-sa/4.0/";
-export const endOfSong = 77.98;
 
 // Bar entrances aligned to the choir's recording, after removing 110.47 seconds of introduction.
 const cues = [
@@ -17,7 +12,7 @@ const cues = [
   [59.10, 10], [61.22, 11], [63.27, 10], [65.38, 11], [67.47, 0], [69.55, 1],
 ];
 
-export const phrases = [
+const lyrics = [
   "Щедрик, щедрик, щедрівочка,",
   "Прилетіла ластівочка,",
   "Стала собі щебетати,",
@@ -30,11 +25,24 @@ export const phrases = [
   "Будеш мати мірку грошей.",
   "Хоч не гроші, то полова,",
   "В тебе жінка чорноброва.",
-].map((words, index) => {
-  const first = cues.findIndex(([, line]) => line === index);
-  return { words, start: cues[first][0], end: cues[first + 1][0], clip: new URL(`line-${index + 1}.mp3`, audio).href };
-});
+];
 
-export function phraseAt(seconds) {
-  return cues.findLast(([start]) => start <= seconds)?.[1] ?? 0;
-}
+export const shchedryk = createLesson({
+  id: "shchedryk",
+  title: "Щедрик",
+  cover: new URL("swallow.webp", assets).href,
+  pictures: pictureFrames(new URL("pictures.webp", assets).href),
+  audio: new URL("solomiya/", assets),
+  endOfSong: 77.98,
+  cues,
+  lyrics,
+  credits: [
+    "Українська народна щедрівка в обробці Миколи Леонтовича. Співає вінницький хор «Соломія», 2016 рік. Автор запису — Oktoih.",
+    "Аудіо виділено з відео, вирівняно за гучністю й поділено на навчальні фрагменти. Аудіозаписи поширюються за CC BY-SA 4.0.",
+  ],
+  sources: [
+    ["Оригінальний запис", "https://commons.wikimedia.org/wiki/File:%D0%A9%D0%B5%D0%B4%D1%80%D0%B8%D0%BA100challenge-%D1%85%D0%BE%D1%80-%D0%A1%D0%BE%D0%BB%D0%BE%D0%BC%D1%96%D1%8F-%D0%92%D0%93%D0%9F%D0%9A.ogv"],
+    ["Ліцензія аудіо", "https://creativecommons.org/licenses/by-sa/4.0/"],
+    ["Ноти й слова", "https://commons.wikimedia.org/wiki/File:%D0%A9%D0%B5%D0%B4%D1%80%D0%B8%D0%BA.pdf"],
+  ],
+});

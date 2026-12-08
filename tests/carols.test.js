@@ -2,23 +2,31 @@ import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { cover, endOfSong, fullTrack, phraseAt, phrases } from "../games/carols/song.js";
+import { novaRadist } from "../games/carols/nova-radist.js";
+import { shchedryk } from "../games/carols/song.js";
 
-test("the archive contains a physical clip for each illustrated line", async () => {
-  assert.equal(phrases.length, 12);
-  assert.equal(new Set(phrases.map(({ clip }) => clip)).size, 12);
-  for (const [index, { clip, start, end }] of phrases.entries()) {
-    assert.ok((await stat(new URL(clip))).size > 1000);
-    assert.ok(start < end && end < endOfSong);
-    assert.equal(phraseAt((start + end) / 2), index);
-  }
-  assert.ok((await stat(new URL(fullTrack))).size > 100_000);
-  assert.ok((await stat(new URL(cover))).size > 1000);
-  assert.ok((await stat(new URL("pictures.webp", cover))).size > 1000);
+for (const [lesson, lineCount] of [[shchedryk, 12], [novaRadist, 20]]) {
+  test(`${lesson.title} has an illustration and playback range for every line`, async () => {
+    const { cover, pictures, endOfSong, fullTrack, phraseAt, phrases } = lesson;
+    assert.equal(phrases.length, lineCount);
+    assert.equal(pictures.length, lineCount);
+    assert.equal(new Set(pictures.map(({ url, x, y }) => `${url}:${x}:${y}`)).size, lineCount);
+    for (const [index, { clip, start, end }] of phrases.entries()) {
+      if (fullTrack) assert.ok((await stat(new URL(clip))).size > 1000);
+      else assert.equal(clip, undefined);
+      assert.ok(start < end && end <= endOfSong);
+      assert.equal(phraseAt((start + end) / 2), index);
+    }
+    if (fullTrack) assert.ok((await stat(new URL(fullTrack))).size > 100_000);
+    for (const url of new Set([cover, ...pictures.map((picture) => picture.url)])) {
+      assert.ok((await stat(new URL(url))).size > 1000);
+    }
+  });
+}
+
+test("Shchedryk returns to the opening pictures through the sung repeats", () => {
+  const { phraseAt, fullTrack } = shchedryk;
   assert.ok(fullTrack.endsWith("/solomiya/complete.mp3"));
-});
-
-test("the full timeline returns to the opening pictures through the sung repeats", () => {
   assert.equal(phraseAt(21.20), 9);
   assert.equal(phraseAt(21.21), 8);
   assert.equal(phraseAt(26), 10);
@@ -26,6 +34,19 @@ test("the full timeline returns to the opening pictures through the sung repeats
   assert.equal(phraseAt(36), 1);
   assert.equal(phraseAt(62), 11);
   assert.equal(phraseAt(72), 1);
+});
+
+test("the Maldivy recording returns to the pictures for both repeated lines", () => {
+  const { phrases, phraseAt } = novaRadist;
+  assert.equal(phrases[0].start, 9.45);
+  assert.equal(phrases[19].end, 102.85);
+  assert.equal(phraseAt(0), 0);
+  assert.equal(phraseAt(22.84), 3);
+  assert.equal(phraseAt(22.85), 2);
+  assert.equal(phraseAt(25.90), 3);
+  assert.equal(phraseAt(29.50), 4);
+  assert.equal(phraseAt(102.85), 18);
+  assert.equal(phraseAt(105.65), 19);
 });
 
 test("cached audio responds to Safari byte probes and later range requests", async () => {

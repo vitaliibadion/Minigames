@@ -4,7 +4,7 @@ A zero-cost, child-friendly mini-game platform for a father and son to imagine, 
 
 ## What is included
 
-- **Колядки разом**, a picture-led singing lesson for the Ukrainian «Щедрик». Listen to a short line, echo it at your own pace, then sing with the choir. Tap any of the twelve pictures to revisit its line. Open with `?game=carols`. The 2016 performance by the Solomiya choir in Vinnytsia was extracted from Oktoih's video, level-adjusted, and cut at musical phrase boundaries. The edited audio is available under CC BY-SA 4.0. [Audio attribution](assets/shchedryk/solomiya/ATTRIBUTION.md) · [Leontovych's score](https://commons.wikimedia.org/wiki/File:%D0%A9%D0%B5%D0%B4%D1%80%D0%B8%D0%BA.pdf)
+- **Колядки разом**, picture-led singing lessons for «Щедрик» and «Нова радість стала». Listen to a short line, echo it at your own pace, and sing along. Open with `?game=carols` or jump to the five verses of «Нова радість стала» with `?game=carols&song=nova-radist-stala`. The latter uses a file chosen on the device and timed to the 2017 МАЛДІВИ performance with its original introduction (1:58). [«Щедрик» recording and attribution](assets/shchedryk/solomiya/ATTRIBUTION.md)
 
 - **Комікс-клуб**, a Ukrainian comic-style arcade with a large illustrated play card, a sticker shelf, and an idea workshop.
 - **Зоряний патруль** (originally Star Garden), a forgiving demonstration game with large touch targets, audio cues, pause/restart/home controls, and an untimed star hunt.

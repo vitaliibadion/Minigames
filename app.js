@@ -65,7 +65,7 @@ function renderHome(focusId) {
         <section class="mission-comic mission-comic--carols" aria-labelledby="carols-mission-title">
           <div class="mission-copy">
             <h2 id="carols-mission-title">Колядки<br /> разом</h2>
-            <p class="mission-description">Послухай, повтори й заспівай «Щедрик»!</p>
+            <p class="mission-description">Послухай, повтори й заспівай українські колядки!</p>
           </div>
           <div class="mission-art">
             <img src="assets/shchedryk/swallow.webp" width="1200" height="800" alt="" />
@@ -265,6 +265,7 @@ function returnToClub() {
   const url = new URL(location.href);
   if (url.searchParams.has("game")) {
     url.searchParams.delete("game");
+    if (activeGame.id === "carols") url.searchParams.delete("song");
     history.replaceState(null, "", url);
   }
   renderHome(`[data-game='${activeGame.id}']`);

@@ -7,6 +7,24 @@
     linear-gradient(150deg, #ddf5f2, #d7edfb 77%, #f5dfdb);
 }
 .carol-inner { max-width: 1030px; margin-inline: auto; }
+.carol-song-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 500px;
+  margin-bottom: 15px;
+}
+.carol-song-picker .carol-song {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 8px 4px 4px;
+  line-height: 1.12;
+  text-align: left;
+}
+.carol-song img { width: clamp(42px, 10vw, 58px); height: 43px; flex: none; object-fit: cover; border-radius: 7px; }
+.carol-song[aria-pressed="true"] { background: #ffda51; }
 .carol-header {
   display: flex;
   justify-content: space-between;
@@ -112,13 +130,8 @@
   width: 100%;
   aspect-ratio: 1;
   border-radius: 9px;
-  background: #d7f0e2 url("../../assets/shchedryk/pictures.webp") var(--carol-x, 0%) var(--carol-y, 0%) / 400% 300% no-repeat;
+  background: #d7f0e2 var(--carol-sheet) var(--carol-x) var(--carol-y) / var(--carol-size) no-repeat;
 }
-.carol-picture:is([data-picture="1"], [data-picture="5"], [data-picture="9"]) { --carol-x: 33.333%; }
-.carol-picture:is([data-picture="2"], [data-picture="6"], [data-picture="10"]) { --carol-x: 66.667%; }
-.carol-picture:is([data-picture="3"], [data-picture="7"], [data-picture="11"]) { --carol-x: 100%; }
-.carol-picture:is([data-picture="4"], [data-picture="5"], [data-picture="6"], [data-picture="7"]) { --carol-y: 50%; }
-.carol-picture:is([data-picture="8"], [data-picture="9"], [data-picture="10"], [data-picture="11"]) { --carol-y: 100%; }
 .carol-credits { margin-top: 15px; color: #274c58; line-height: 1.35; }
 .carol-credits summary { width: fit-content; min-height: 44px; padding-block: 10px; cursor: pointer; font-weight: 750; }
 .carol-credits p { margin-bottom: 6px; }

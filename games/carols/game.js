@@ -1,17 +1,55 @@
-import { cover, fullTrack, phraseAt, phrases, recordingLicense, recordingSource, scoreSource } from "./song.js";
+import { novaRadist } from "./nova-radist.js";
+import { shchedryk } from "./song.js";
+
+const songs = [shchedryk, novaRadist];
 
 const instructions = {
-  listen: ["🔊", "Послухай", "Послухай, як співає хор."],
+  listen: ["🔊", "Послухай", "Послухай, як звучить цей рядок."],
   repeat: ["💬", "Я повторив", "Твоя черга! Повтори цей рядок уголос."],
-  together: ["🎵", "Заспівай разом", "Тепер співай цей рядок разом із хором."],
+  together: ["🎵", "Заспівай разом", "Тепер підспівуй цей рядок."],
   done: ["⭐", "Далі", "Вийшло! Спробуй наступний рядок."],
 };
 
-function picture(index) {
-  return `<span class="carol-picture" data-picture="${index}" aria-hidden="true"></span>`;
+export function mount(container) {
+  const lifecycle = new AbortController();
+  container.innerHTML = `
+    <section class="carol-game" aria-label="Колядки разом">
+      <div class="carol-inner">
+        <nav class="carol-song-picker" aria-label="Обрати колядку">
+          ${songs.map(({ id, title, cover }) => `<button class="carol-button carol-song" type="button" data-song="${id}" aria-pressed="false">
+            <img src="${cover}" alt="" width="58" height="43" /><span>${title}</span>
+          </button>`).join("")}
+        </nav>
+        <div data-lesson-panel></div>
+      </div>
+    </section>`;
+  const picker = container.querySelector(".carol-song-picker");
+  const buttons = [...picker.querySelectorAll("[data-song]")];
+  const panel = container.querySelector("[data-lesson-panel]");
+  let selected;
+  let cleanup;
+
+  function choose(song) {
+    if (song === selected) return;
+    cleanup?.();
+    selected = song;
+    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.song === song.id));
+    cleanup = mountLesson(panel, song);
+  }
+
+  picker.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-song]");
+    if (button) choose(songs.find(({ id }) => id === button.dataset.song));
+  }, { signal: lifecycle.signal });
+  const requested = new URLSearchParams(location.search).get("song");
+  choose(songs.find(({ id }) => id === requested) ?? songs[0]);
+  return () => {
+    lifecycle.abort();
+    cleanup();
+  };
 }
 
-export function mount(container) {
+function mountLesson(container, { title, cover, pictures, phrases, phraseAt, fullTrack, endOfSong, credits, sources }) {
   const lifecycle = new AbortController();
   const listen = { signal: lifecycle.signal };
   const learned = new Set();
@@ -21,12 +59,21 @@ export function mount(container) {
   let slow = true;
   let playback;
   let error = "";
+  let localTrack;
+
+  function pictureStyle(index) {
+    const { url, size, x, y } = pictures[index];
+    return `--carol-sheet:url('${url}');--carol-size:${size};--carol-x:${x}%;--carol-y:${y}%`;
+  }
+
+  function picture(index) {
+    return `<span class="carol-picture" data-picture="${index}" style="${pictureStyle(index)}" aria-hidden="true"></span>`;
+  }
 
   container.innerHTML = `
-    <section class="carol-game" aria-labelledby="carol-title">
-      <div class="carol-inner">
+    <section class="carol-lesson" aria-labelledby="carol-title">
         <header class="carol-header">
-          <div><p class="carol-series">Колядки разом</p><h1 id="carol-title">Щедрик</h1></div>
+          <div><p class="carol-series">Колядки разом</p><h1 id="carol-title">${title}</h1></div>
           <button class="carol-button carol-button--quiet" type="button" data-action="full">🎶 Заспівати всю пісню</button>
         </header>
         <div class="carol-board">
@@ -47,6 +94,7 @@ export function mount(container) {
             <p class="carol-words" data-words></p>
             <progress class="carol-audio-progress" max="1" value="0" aria-label="Прогрес відтворення" data-audio-progress></progress>
             <p class="carol-status" data-status role="status"></p>
+            ${fullTrack ? "" : '<input type="file" accept="audio/*,.mp3,.m4a,.wav" data-audio-file hidden />'}
             <button class="carol-button carol-primary" data-action="main" type="button"></button>
             <div class="carol-navigation">
               <button class="carol-button" data-action="previous" type="button">Назад</button>
@@ -56,7 +104,7 @@ export function mount(container) {
           </div>
         </div>
         <section class="carol-lines" aria-labelledby="carol-lines-title">
-          <h2 id="carol-lines-title">Торкнися картинки, щоб почути рядок</h2>
+          <h2 id="carol-lines-title">${fullTrack ? "Торкнися картинки, щоб почути рядок" : "Обери картинку"}</h2>
           <div class="carol-pictures">
             ${phrases.map(({ words }, index) => `<button class="carol-tile" type="button" data-line="${index}" aria-label="Рядок ${index + 1}. ${words}">
               ${picture(index)}<span class="carol-tile__star" aria-hidden="true" hidden>⭐</span>
@@ -69,16 +117,13 @@ export function mount(container) {
         </details>
         <details class="carol-credits">
           <summary>Про пісню та запис</summary>
-          <p>Українська народна щедрівка в обробці Миколи Леонтовича. Співає вінницький хор «Соломія», 2016 рік. Автор запису — Oktoih.</p>
-          <p>Аудіо виділено з відео, вирівняно за гучністю й поділено на навчальні фрагменти. Аудіозаписи поширюються за CC BY-SA 4.0.</p>
-          <a href="${recordingSource}" target="_blank" rel="noopener noreferrer">Оригінальний запис</a>
-          <a href="${recordingLicense}" target="_blank" rel="noopener noreferrer">Ліцензія аудіо</a>
-          <a href="${scoreSource}" target="_blank" rel="noopener noreferrer">Ноти й слова</a>
+          ${credits.map((credit) => `<p>${credit}</p>`).join("")}
+          ${sources.map(([label, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`).join("")}
+          ${fullTrack ? "" : '<button type="button" class="carol-button" data-action="file" hidden>Обрати інший аудіофайл</button>'}
         </details>
-      </div>
     </section>`;
 
-  const game = container.querySelector(".carol-game");
+  const game = container.querySelector(".carol-lesson");
   const query = (selector) => game.querySelector(selector);
   const control = (action) => query(`[data-action="${action}"]`);
   const steps = [...game.querySelectorAll("[data-step]")];
@@ -87,6 +132,7 @@ export function mount(container) {
   const progress = query("[data-audio-progress]");
   const art = query(".carol-sticker .carol-picture");
   const lyrics = [...game.querySelectorAll(".carol-lyrics li")];
+  const fileInput = query("[data-audio-file]");
 
   function showLine(index) {
     if (displayedLine === index) return;
@@ -96,6 +142,7 @@ export function mount(container) {
     const { words: lyric } = phrases[index];
     words.textContent = lyric;
     art.dataset.picture = index;
+    art.style.cssText = pictureStyle(index);
     tiles[index].setAttribute("aria-current", "true");
     lyrics[index].setAttribute("aria-current", "true");
   }
@@ -103,17 +150,24 @@ export function mount(container) {
   function render() {
     const full = playback?.kind === "full";
     showLine(full ? phraseAt(playback.audio.currentTime) : line);
-    game.classList.toggle("carol-game--playing", Boolean(playback));
     const last = line === phrases.length - 1;
+    const needsFile = !fullTrack && !localTrack;
     const [icon, label, tip] = instructions[phase];
     query("[data-position]").textContent = full ? "Ціла пісня" : `Рядок ${line + 1} із ${phrases.length}`;
-    query("[data-status]").textContent = error || (full ? "Підспівуй хору. Картинка підкаже наступний рядок."
+    query("[data-status]").textContent = error || (needsFile ? "Обери аудіофайл виконання МАЛДІВИ (1:58)."
+      : full ? "Підспівуй. Картинка підкаже, який рядок співати."
       : phase === "done" && last ? "Час заспівати цілу пісню!" : tip);
-    control("main").textContent = playback ? "⏸ Зупинити" : phase === "done" && last ? "🎵 Заспівати всю" : `${icon} ${label}`;
+    if (fileInput) {
+      control("file").hidden = needsFile;
+      query("#carol-lines-title").textContent = needsFile ? "Обери картинку" : "Торкнися картинки, щоб почути рядок";
+    }
+    control("main").textContent = needsFile ? "♫ Обрати аудіофайл" : playback ? "⏸ Зупинити"
+      : phase === "done" && last ? "🎵 Заспівати всю" : `${icon} ${label}`;
     control("full").textContent = full ? "⏸ Зупинити пісню" : "🎶 Заспівати всю пісню";
+    control("full").disabled = needsFile;
     control("previous").disabled = line === 0;
     control("next").disabled = last;
-    control("replay").disabled = playback?.kind === "listen";
+    control("replay").disabled = needsFile || playback?.kind === "listen";
     control("tempo").textContent = slow ? "🐢 Повільно" : "♪ Звичайно";
     control("tempo").setAttribute("aria-pressed", String(slow));
     words.classList.toggle("carol-words--active", Boolean(playback));
@@ -128,8 +182,9 @@ export function mount(container) {
 
   function stop() {
     if (!playback) return;
-    const { audio, controller } = playback;
+    const { audio, controller, boundaryTimer } = playback;
     playback = null;
+    clearInterval(boundaryTimer);
     controller.abort();
     audio.pause();
     audio.removeAttribute("src");
@@ -146,21 +201,33 @@ export function mount(container) {
     stop();
     error = "";
     if (kind === "listen" || kind === "together") phase = kind;
+    const phrase = kind === "full" ? undefined : phrases[line];
+    const range = localTrack && phrase;
     const audio = new Audio();
-    audio.crossOrigin = "anonymous";
-    audio.src = kind === "full" ? fullTrack : phrases[line].clip;
+    if (!localTrack) audio.crossOrigin = "anonymous";
+    audio.src = localTrack ?? phrase?.clip ?? fullTrack;
+    if (range) audio.currentTime = range.start;
     const controller = new AbortController();
     const audioEvents = { signal: controller.signal };
-    const active = { audio, kind, controller };
+    const active = { audio, controller, kind };
     playback = active;
     progress.value = 0;
     setRate(audio);
-    audio.addEventListener("timeupdate", () => {
+
+    function onTime() {
       if (playback !== active) return;
-      if (Number.isFinite(audio.duration) && audio.duration > 0) progress.value = audio.currentTime / audio.duration;
-      if (kind === "full") showLine(phraseAt(audio.currentTime));
-    }, audioEvents);
-    audio.addEventListener("ended", () => {
+      const { currentTime: seconds, duration } = audio;
+      if (range) {
+        if (seconds >= range.end) {
+          onEnd();
+          return;
+        }
+        progress.value = Math.max(0, (seconds - range.start) / (range.end - range.start));
+      } else if (Number.isFinite(duration) && duration > 0) progress.value = seconds / duration;
+      if (kind === "full") showLine(phraseAt(seconds));
+    }
+
+    function onEnd() {
       if (playback !== active) return;
       stop();
       if (kind === "listen") phase = "repeat";
@@ -169,7 +236,7 @@ export function mount(container) {
         phase = "done";
       }
       render();
-    }, { ...audioEvents, once: true });
+    }
 
     function onAudioError() {
       if (playback !== active) return;
@@ -177,10 +244,36 @@ export function mount(container) {
       error = "Не вдалося відкрити запис. Спробуй ще раз.";
       render();
     }
+    if (localTrack) {
+      audio.addEventListener("loadedmetadata", () => {
+        if (Math.abs(audio.duration - endOfSong) <= 1.5) return;
+        stop();
+        URL.revokeObjectURL(localTrack);
+        localTrack = undefined;
+        error = "Обери запис МАЛДІВИ з оригінальним вступом (1:58).";
+        render();
+      }, { ...audioEvents, once: true });
+    }
+    if (range) active.boundaryTimer = setInterval(onTime, 75);
+    audio.addEventListener("timeupdate", onTime, audioEvents);
+    audio.addEventListener("ended", onEnd, { ...audioEvents, once: true });
     audio.addEventListener("error", onAudioError, { ...audioEvents, once: true });
     audio.play().catch(onAudioError);
     render();
   }
+
+  fileInput?.addEventListener("change", () => {
+    const [file] = fileInput.files;
+    if (!file) return;
+    stop();
+    if (localTrack) URL.revokeObjectURL(localTrack);
+    localTrack = URL.createObjectURL(file);
+    fileInput.value = "";
+    error = "";
+    phase = "listen";
+    render();
+    control("main").focus({ preventScroll: true });
+  }, listen);
 
   function select(index, playNow = false) {
     if (index < 0 || index >= phrases.length) return;
@@ -188,13 +281,15 @@ export function mount(container) {
     error = "";
     line = index;
     phase = "listen";
-    if (playNow) play("listen");
+    if (playNow && (fullTrack || localTrack)) play("listen");
     else render();
   }
 
   const actions = {
     main() {
-      if (playback) {
+      if (fileInput && !localTrack) {
+        fileInput.click();
+      } else if (playback) {
         stop();
         render();
       } else if (phase === "repeat") {
@@ -221,6 +316,7 @@ export function mount(container) {
     previous: () => select(line - 1),
     next: () => select(line + 1),
     replay: () => play("listen"),
+    file: () => fileInput.click(),
   };
 
   game.addEventListener("click", (event) => {
@@ -236,5 +332,6 @@ export function mount(container) {
   return () => {
     lifecycle.abort();
     stop();
+    if (localTrack) URL.revokeObjectURL(localTrack);
   };
 }

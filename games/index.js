@@ -1,5 +1,12 @@
 export const games = [
   {
+    id: "carols",
+    title: "Колядки разом",
+    ownControls: true,
+    events: new EventTarget(),
+    load: () => import("./carols/game.js"),
+  },
+  {
     id: "car-logos",
     title: "Car Logo Challenge",
     ownControls: true,

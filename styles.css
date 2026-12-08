@@ -2,6 +2,7 @@
 @import url("./games/dragon-cave/dragon-cave.css");
 @import url("./games/tanks/tanks.css");
 @import url("./games/car-logos/car-logos.css");
+@import url("./games/carols/carols.css");
 
 :root {
   color-scheme: light;

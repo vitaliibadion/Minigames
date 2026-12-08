@@ -62,6 +62,19 @@ function renderHome(focusId) {
       </header>
 
       <main class="arcade-main">
+        <section class="mission-comic mission-comic--carols" aria-labelledby="carols-mission-title">
+          <div class="mission-copy">
+            <h2 id="carols-mission-title">Колядки<br /> разом</h2>
+            <p class="mission-description">Послухай, повтори й заспівай «Щедрик»!</p>
+          </div>
+          <div class="mission-art">
+            <img src="assets/shchedryk/swallow.webp" width="1200" height="800" alt="" />
+          </div>
+          <button class="mission-link" type="button" data-game="carols" aria-label="Відкрити Колядки разом">
+            <span class="play-button"><span aria-hidden="true">♫</span> Співати</span>
+          </button>
+        </section>
+
         <section class="mission-comic mission-comic--logos" aria-labelledby="logos-mission-title">
           <div class="mission-copy">
             <h2 id="logos-mission-title" lang="en">Car Logo<br /> Challenge</h2>

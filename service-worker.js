@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "our-little-arcade-";
-const CACHE = CACHE_PREFIX + "v9";
+const CACHE = CACHE_PREFIX + "v10";
 const LOCAL_PREVIEW = ["localhost", "127.0.0.1", "[::1]"].includes(self.location.hostname);
 const ASSETS = [
   "./",
@@ -11,6 +11,13 @@ const ASSETS = [
   "./core/storage.js",
   "./core/sound.js",
   "./games/index.js",
+  "./games/carols/carols.css",
+  "./games/carols/game.js",
+  "./games/carols/song.js",
+  "./assets/shchedryk/swallow.webp",
+  "./assets/shchedryk/pictures.webp",
+  "./assets/shchedryk/shchedryk-1922.mp3",
+  ...Array.from({ length: 12 }, (_, index) => `./assets/shchedryk/line-${index + 1}.mp3`),
   "./games/car-logos/car-logos.css",
   "./games/car-logos/game.js",
   "./games/car-logos/logos.js",
@@ -56,12 +63,34 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+async function cachedAudioRange(cached, range) {
+  const file = await cached.blob();
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(range);
+  if (!match || (!match[1] && !match[2])) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${file.size}` } });
+  const start = match[1] ? Number(match[1]) : Math.max(0, file.size - Number(match[2]));
+  const end = match[1] && match[2] ? Math.min(Number(match[2]), file.size - 1) : file.size - 1;
+  if (start > end) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${file.size}` } });
+  const body = file.slice(start, end + 1);
+  return new Response(body, {
+    status: 206,
+    headers: {
+      "Accept-Ranges": "bytes",
+      "Content-Type": file.type || "audio/mpeg",
+      "Content-Length": String(body.size),
+      "Content-Range": `bytes ${start}-${end}/${file.size}`,
+    },
+  });
+}
+
 self.addEventListener("fetch", (event) => {
   if (LOCAL_PREVIEW || event.request.method !== "GET" || !event.request.url.startsWith(self.registration.scope)) return;
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const cached = await cache.match(event.request);
-      if (cached) return cached;
+      if (cached) {
+        const range = event.request.headers.get("Range");
+        return range && event.request.destination === "audio" ? cachedAudioRange(cached, range) : cached;
+      }
       try {
         const response = await fetch(event.request);
         const logos = new URL("public/logos/", self.registration.scope);

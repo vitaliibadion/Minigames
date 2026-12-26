@@ -1,6 +1,48 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+
+const castleSite = { x: 44, z: -75, height: 32, courtyard: 22 }
+
+export function placeCastle(scene, model) {
+ const {x,z,height}=castleSite
+ model.updateMatrixWorld(true)
+ const bounds=new T.Box3().setFromObject(model)
+ const center=bounds.getCenter(new T.Vector3())
+ const size=bounds.getSize(new T.Vector3())
+ const scale=height/size.y
+ const castle=new T.Group()
+ const opaque=new Map()
+
+ function addBatches(batches) {
+  for (const [material,geometries] of batches) {
+   castle.add(new T.Mesh(mergeGeometries(geometries),material))
+  }
+ }
+
+ // Keep translucent pieces grouped per panel so they can be depth-sorted as the camera moves.
+ for (const panel of model.getObjectByName('Castle').children) {
+  const translucent=new Map()
+  panel.traverse(mesh=>{
+   if (!mesh.isMesh) return
+   const geometry=mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()
+   geometry.applyMatrix4(mesh.matrixWorld)
+   geometry.translate(-center.x,-bounds.min.y,-center.z)
+   const batches=mesh.material.transparent ? translucent : opaque
+   if (!batches.has(mesh.material)) batches.set(mesh.material,[])
+   batches.get(mesh.material).push(geometry)
+  })
+  addBatches(translucent)
+ }
+ addBatches(opaque)
+ castle.name='Castle'
+ castle.position.set(x,.07,z)
+ castle.scale.setScalar(scale)
+ castle.rotation.y=-Math.PI/9
+ scene.add(castle)
+ return [x,z,Math.hypot(size.x,size.z)*scale/2,height+.07]
+}
+
 export function world(scene){
 const obstacles=[],pi=Math.PI,white=0xfff9df,red=0xf14036,blue=0x187ace,yellow=0xffc228,ink=0x334961
 let seed=581,rand=()=> (seed=seed*16807%2147483647)/2147483647
@@ -58,13 +100,16 @@ function hangar(x,z,k){
  for(let i=-3;i<=3;i++)block(x+i*2.35,5.6,z+9.4,1.85,1.12,.14,0xa6ecff)
  for(let i of [-1,1])block(x+i*10,3,z+9.05,1,6,.45,k)
 }
-hangar(43,-5,blue);hangar(43,-36,yellow);hangar(-57,-53,red)
+hangar(46,1,blue);hangar(64,-28,yellow);hangar(-57,-53,red)
+pole(castleSite.x,.055,castleSite.z,castleSite.courtyard,.03,0xedded0)
+block(24,.035,castleSite.z,25,.03,3.8,0xedded0)
 for(let [x,z] of [[-18,24],[19,-67]]){
  obstacles.push([x,z,1,9]);base(x,z,2,1.1);pole(x,4,z,.15,8,white);pole(x,.35,z,.55,.7,ink)
  for(let j=0;j<6;j++)put(new T.CylinderGeometry(.9-.09*j,.81-.09*j,.88,16,1,true),j%2?white:red,x+.44+j*.86,7.95-j*.14,z,0,0,1.41)
 }
 for(let i=0;i<186;i++){
  let a=rand()*pi*2,r=62+rand()*172,x=Math.cos(a)*r,z=Math.sin(a)*r
+ if(Math.hypot(x-castleSite.x,z-castleSite.z)<castleSite.courtyard+9)continue
  if(Math.abs(x)<30||obstacles.some(([a,b,r])=>Math.hypot(a-x,b-z)<r+4))continue
  let h=4+rand()*9
  base(x,z,h*.42,h*.3);pole(x,h*.22,z,h*.075,h*.42,0x995128)

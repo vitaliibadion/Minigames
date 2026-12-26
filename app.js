@@ -65,7 +65,7 @@ function renderHome(focusId) {
         <section class="mission-comic mission-comic--flight" aria-labelledby="flight-mission-title">
           <div class="mission-copy">
             <h2 id="flight-mission-title">Перший<br /> політ</h2>
-            <p class="mission-description">Злети на своєму літачку, політай над аеродромом і повернися на смугу.</p>
+            <p class="mission-description">Облети свій замок і поверни літачок на злітну смугу.</p>
           </div>
           <div class="mission-art">
             <img src="games/first-flight/cover.webp" width="800" height="800" alt="" />

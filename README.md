@@ -4,7 +4,7 @@ A zero-cost, child-friendly mini-game platform for a father and son to imagine, 
 
 ## What is included
 
-- **Перший політ**, a 3D flight over a toy airfield with an automatic takeoff and landing, with keyboard, touch and gamepad controls. Open with `?game=first-flight` in a browser with WebGL 2. Open it online once to cache the flight for offline play.
+- **Перший політ**, a 3D flight around a toy castle beside an airfield. Drag anywhere over the scene to steer, use + and − to change speed, and use the yellow button for takeoff and landing. Keyboard and gamepad controls are also available. Open with `?game=first-flight` in a browser with WebGL 2. Open it online once to cache the flight for offline play.
 - **Колядки разом**, picture-led singing lessons for «Щедрик» and «Нова радість стала». Listen to a short line, echo it at your own pace, and sing along. Open with `?game=carols` or jump to the five verses of «Нова радість стала» with `?game=carols&song=nova-radist-stala`. The latter uses a file chosen on the device and timed to the 2017 МАЛДІВИ performance with its original introduction (1:58). [«Щедрик» recording and attribution](assets/shchedryk/solomiya/ATTRIBUTION.md)
 
 - **Комікс-клуб**, a Ukrainian comic-style arcade with a large illustrated play card, a sticker shelf, and an idea workshop.

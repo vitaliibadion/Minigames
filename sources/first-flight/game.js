@@ -2,9 +2,10 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
-import data from './Plane.glb'
-import {world} from './world.js'
-import {start,step,action,clamp,angle} from './physics.mjs'
+import planeData from './Plane.glb'
+import castleData from './Castle.glb'
+import {world,placeCastle} from './world.js'
+import {start,step,action,clamp,angle,dragDirection,changeSpeed} from './physics.mjs'
 const $=id=>document.getElementById(id),scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.1,850)
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
 document.body.appendChild(renderer.domElement)
@@ -22,9 +23,9 @@ let ctx=shadowCanvas.getContext('2d'),grad=ctx.createRadialGradient(64,64,5,64,6
 grad.addColorStop(0,'#000000dd');grad.addColorStop(.48,'#00000088');grad.addColorStop(1,'#00000000');ctx.fillStyle=grad;ctx.fillRect(0,0,128,128)
 let shadow=new T.Mesh(new T.PlaneGeometry(5,5.6),new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false}))
 shadow.rotation.x=-Math.PI/2;scene.add(shadow)
-const p=start(),keys=new Set(),padButtons=new Set(),touch={x:0,y:0,power:0}
-let ready=false,paused=false,stick=null,audio,motor,gain,enabled=true,time=0,camYaw=0,offset=-.28,prev=0,old='',pad=false
-if(matchMedia('(any-pointer:coarse)').matches)document.body.classList.add('touch')
+const p=start(),keys=new Set(),padButtons=new Set(),surface=renderer.domElement
+const runwayViewOffset=.10
+let ready=false,paused=false,drag,touch={x:0,y:0},audio,motor,gain,enabled=true,time=0,camYaw=0,offset=runwayViewOffset,prev=0,old='',pad=false
 function initSound(){
  if(!enabled||!window.AudioContext)return
  if(!audio){
@@ -34,8 +35,14 @@ function initSound(){
  if(audio.state==='suspended')audio.resume().catch(()=>{})
 }
 function go(){if(!ready||paused)return;initSound();action(p)}
-function home(){Object.assign(p,start());offset=-.28;camYaw=0;update(0)}
-function clear(){keys.clear();stick=null;touch.x=touch.y=touch.power=0;$('knob').style.transform='none';for(let b of ['plus','minus'])$(b).classList.remove('pressed')}
+function home(){clear();Object.assign(p,start());offset=runwayViewOffset;camYaw=0;update(0)}
+function clearDrag(){
+ const pointerId=drag?.id
+ drag=undefined
+ touch={x:0,y:0}
+ if(pointerId!==undefined&&surface.hasPointerCapture(pointerId))surface.releasePointerCapture(pointerId)
+}
+function clear(){keys.clear();clearDrag()}
 function pause(title='Пауза'){
  if(paused)return
  clear();paused=true;if(gain){gain.gain.cancelScheduledValues(audio.currentTime);gain.gain.setTargetAtTime(0,audio.currentTime,.01)}
@@ -45,6 +52,8 @@ function resume(){$('panel').close();paused=false;prev=performance.now()}
 $('panel').oncancel=e=>{e.preventDefault();resume()}
 $('pause').onclick=()=>pause();$('help').onclick=()=>pause('Як літати');$('resume').onclick=resume
 $('home').onclick=home;$('go').onclick=go
+$('plus').onclick=()=>changeSpeed(p,3)
+$('minus').onclick=()=>changeSpeed(p,-3)
 $('sound').onclick=()=>{enabled=!enabled;$('waves').setAttribute('d',enabled?'M16 8q4 4 0 8M19 5q6 7 0 14':'M16 9l6 6M22 9l-6 6');initSound()}
 window.addEventListener('keydown',e=>{
  if(!['Space','KeyR','KeyP','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyS','KeyA','KeyD','ShiftLeft'].includes(e.code))return
@@ -58,20 +67,20 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>keys.delete(e.code))
 window.addEventListener('blur',()=>{clear();if(p.mode!=='ready')pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&p.mode!=='ready')pause()})
-const joy=$('joy')
-function move(e){
- if(stick!==e.pointerId)return
- let b=joy.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,r=b.width*.32,d=Math.max(r,Math.hypot(x,y))
- touch.x=x/d;touch.y=-y/d;$('knob').style.transform='translate('+x*r/d+'px,'+y*r/d+'px)'
+surface.onpointerdown=e=>{
+ if(!ready||paused||drag||e.button!==0)return
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY}
+ surface.setPointerCapture(e.pointerId)
 }
-joy.onpointerdown=e=>{stick=e.pointerId;joy.setPointerCapture(stick);move(e)}
-joy.onpointermove=move;joy.onlostpointercapture=e=>{if(stick===e.pointerId){stick=null;touch.x=touch.y=0;$('knob').style.transform='none'}}
-for(let id of ['plus','minus']){
- let el=$(id);el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);el.classList.add('pressed');touch.power=id==='plus'?1:-1}
- el.onlostpointercapture=()=>{touch.power=0;el.classList.remove('pressed')}
+surface.onpointermove=e=>{
+ if(drag?.id!==e.pointerId)return
+ touch=dragDirection(e.clientX-drag.x,e.clientY-drag.y)
+}
+for(const name of ['pointerup','pointercancel','lostpointercapture']){
+ surface.addEventListener(name,e=>{if(drag?.id===e.pointerId)clearDrag()})
 }
 function input(){
- const k=c=>+keys.has(c),i={x:k('ArrowRight')-k('ArrowLeft')+k('KeyD')-k('KeyA')+touch.x,y:k('ArrowUp')-k('ArrowDown')+touch.y,power:k('KeyW')-k('KeyS')+touch.power}
+ const k=c=>+keys.has(c),i={x:k('ArrowRight')-k('ArrowLeft')+k('KeyD')-k('KeyA')+touch.x,y:k('ArrowUp')-k('ArrowDown')+touch.y,power:k('KeyW')-k('KeyS')}
  let device
  try{device=Array.from(navigator.getGamepads?.()||[]).find(Boolean)}catch{}
  pad=!!device
@@ -90,7 +99,8 @@ function hud(){
  if(key!==old){
  old=key;$('label').textContent={ready:'Злетіти',launch:'Злітаємо',fly:'Посадка',land:'Керувати',roll:'Сідаємо'}[m]
  $('go').disabled=m==='launch'||m==='roll'
- $('hint').innerHTML=pad?'<b>A</b> Зліт і посадка <b>Стік</b> Напрямок <b>RT / LT</b> Швидкість':'<b>Пробіл</b> '+(m==='ready'?'Старт':m==='land'?'Керувати':'Посадка')+' <b>← →</b> Поворот <b>↑ ↓</b> Висота <b>W / S</b> Швидкість'
+ $('minus').disabled=$('plus').disabled=m!=='fly'
+ $('keyboard-hint').innerHTML=pad?'<b>A</b> Зліт і посадка <b>Стік</b> Напрямок <b>RT / LT</b> Швидкість':'<b>Пробіл</b> '+(m==='ready'?'Старт':m==='land'?'Керувати':'Посадка')+' <b>← →</b> Поворот <b>↑ ↓</b> Висота <b>W / S</b> Швидкість'
  }
  let msg=m==='land'?(p.stage?'Заходимо на посадку':'Летимо до смуги'):p.bump>0?'М’який відскок':p.edge?'Повертаємо до аеродрому':m==='ready'&&p.z!==68?'Чудова посадка!':''
  $('msg').hidden=!msg;$('msg').textContent=msg
@@ -118,7 +128,10 @@ function tick(now){
  update(dt)
 }
 async function load(){
- let model=(await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'')).scene
+ const loader=new GLTFLoader()
+ const readModel=async data=>(await loader.parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'')).scene
+ const [model,castle]=await Promise.all([readModel(planeData),readModel(castleData)])
+ obstacles.push(placeCastle(scene,castle))
  model.updateMatrixWorld(true)
  const bounds=new T.Box3().setFromObject(model),center=bounds.getCenter(new T.Vector3()),map=new Map()
  model.traverse(o=>{

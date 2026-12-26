@@ -2,31 +2,42 @@
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;overflow:hidden;background:#85dfff;color:white;font:700 16px system-ui;--ink:#102d4c;--gap:clamp(12px,2.4vw,32px)}
-canvas{display:block;position:fixed;inset:0;z-index:-1}
-header,footer{position:fixed;left:max(var(--gap),env(safe-area-inset-left));right:max(var(--gap),env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between}
-header{top:max(15px,env(safe-area-inset-top))}footer{bottom:max(23px,env(safe-area-inset-bottom));align-items:flex-end}
-nav,section,button,.dial,#hint,#msg{display:flex;align-items:center;justify-content:center;gap:8px}
-button,.dial,#hint,#msg,dialog{background:#102d4ce8;border:1px solid #ffffff50;color:white;box-shadow:0 4px 12px #11274824;border-radius:32px}
-button{font:800 21px system-ui;width:48px;height:48px;cursor:pointer}button:active,.pressed{transform:translateY(2px);background:#158db8}
+canvas{display:block;position:fixed;inset:0;z-index:0}
+header{position:fixed;z-index:1;top:max(15px,env(safe-area-inset-top));left:max(var(--gap),env(safe-area-inset-left));right:max(var(--gap),env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+nav,section,button,.dial,.flight-hint,#msg{display:flex;align-items:center;justify-content:center;gap:8px}
+nav button{pointer-events:auto}
+button,.dial,.flight-hint,#msg,dialog{background:#102d4ce8;border:1px solid #ffffff50;color:white;box-shadow:0 4px 12px #11274824;border-radius:32px}
+button{font:800 21px system-ui;width:48px;height:48px;cursor:pointer}
+button:active:enabled{transform:translateY(2px);background:#158db8}
+button:disabled{opacity:.68;cursor:default}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .dial{height:48px;padding:0 17px;font-size:18px;font-variant-numeric:tabular-nums}.dial svg{color:#71e6ff}.dial small{font-size:13px;font-weight:600}
 #go,#resume{background:linear-gradient(#ffe97b,#ffb51c);border:2px solid #fff4ad;color:var(--ink);box-shadow:0 5px #ca6b13,0 8px 18px #3d230e50;width:auto;padding:0 28px;height:60px;font-size:22px;gap:12px}
 #go svg{fill:currentColor;stroke:none;width:29px;height:29px}
-#actions{position:fixed;bottom:max(28px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);flex-direction:column;gap:17px}
-#hint{font-size:14px;white-space:nowrap;padding:10px 20px;gap:12px}b{color:#87ecff}
-#msg{position:fixed;top:max(83px,calc(env(safe-area-inset-top) + 60px));left:50%;transform:translateX(-50%);padding:10px 20px;text-align:center;white-space:nowrap}
-#joy{width:142px;height:142px;border-radius:50%;background:#102d4c70;border:3px solid #ffffffab;position:relative;display:grid;place-items:center}
-#knob{height:62px;width:62px;border:3px solid white;border-radius:50%;background:#49c7fa;box-shadow:0 5px 8px #1745696b}
-#joy span{position:absolute;font-size:20px}#power{display:grid;gap:12px}#power button{width:62px;height:62px;font-size:32px}
-[hidden],body:not(.touch) footer,.touch #hint{display:none!important}
+#actions{position:fixed;z-index:1;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);flex-direction:column;gap:12px;pointer-events:none}
+#flight-buttons{display:grid;grid-template-columns:52px auto 52px;align-items:center;gap:10px}
+#flight-buttons button{pointer-events:auto;white-space:nowrap}
+#flight-buttons .speed-control{width:52px;height:52px;font-size:30px}
+.flight-hint{font-size:14px;white-space:nowrap;padding:8px 14px;gap:9px}b{color:#87ecff}
+#touch-hint{display:none}
+#msg{position:fixed;z-index:1;top:max(83px,calc(env(safe-area-inset-top) + 60px));left:50%;transform:translateX(-50%);padding:10px 20px;text-align:center;white-space:nowrap;pointer-events:none}
+[hidden]{display:none!important}
 dialog{margin:auto;width:min(410px,94vw);padding:24px;background:#102d4c;max-height:95dvh;touch-action:pan-y}dialog::backdrop{background:#0b294e77;backdrop-filter:blur(4px)}h2{margin:0}p{font-size:15px;font-weight:500;line-height:1.55}#resume{width:100%;height:48px;font-size:18px}
-@media(max-width:720px),(max-height:500px){button,.dial{width:39px;height:39px;font-size:16px}.dial{width:auto;padding:0 9px;gap:4px;font-size:15px}.dial small{font-size:10px}svg{width:18px;height:18px}nav,section{gap:4px}#go{height:46px;font-size:17px;padding:0 16px;gap:6px}#go svg{width:21px}#joy{width:112px;height:112px}#knob{height:46px;width:46px}#power button{width:50px;height:50px}#msg{top:63px;font-size:13px}#hint{display:none}#actions{bottom:max(17px,env(safe-area-inset-bottom))}dialog{padding:16px}p{margin:8px 0;font-size:13px}}
-@media(max-width:530px){.touch #actions{left:56%;bottom:max(52px,env(safe-area-inset-bottom))}#go{padding:0 12px}#go svg{display:none}#msg{top:15vh}}
+@media(max-width:720px),(max-height:500px){button,.dial{width:39px;height:39px;font-size:16px}.dial{width:auto;padding:0 9px;gap:4px;font-size:15px}.dial small{font-size:10px}svg{width:18px;height:18px}nav,section{gap:4px}#go{height:50px;font-size:17px;padding:0 15px;gap:6px}#go svg{width:20px}#msg{top:63px;font-size:13px}#actions{gap:9px}dialog{padding:16px}p{margin:8px 0;font-size:13px}}
+@media(max-width:530px){#keyboard-hint{display:none}#touch-hint{display:flex}}
+@media(any-pointer:coarse){#keyboard-hint{display:none}#touch-hint{display:flex}}
 </style>
 <header><section><div class="dial"><svg viewBox="0 0 24 24"><path d="M3 20h18M12 16V3M6 9l6-6 6 6"/></svg><span id="alt">0</span><small>м</small></div><div class="dial"><svg viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0H3M12 15l5-7"/></svg><span id="speed">0</span><small>км/год</small></div></section>
 <nav><button id="home" title="На старт" aria-label="На старт"><svg viewBox="0 0 24 24"><path d="M3 10l9-8 9 8v11h-7v-7h-4v7H3z"/></svg></button><button id="sound" title="Звук" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="waves" d="M16 8q4 4 0 8M19 5q6 7 0 14"/></svg></button><button id="help" aria-label="Керування">?</button><button id="pause" aria-label="Пауза">Ⅱ</button></nav></header>
 <div id="msg" hidden></div>
-<footer><div id="joy"><span style="top:0">↑</span><span style="bottom:2px">↓</span><span style="left:4px">←</span><span style="right:4px">→</span><div id="knob"></div></div><div id="power"><button id="plus">+</button><button id="minus">−</button></div></footer>
-<section id="actions"><button id="go" disabled><svg viewBox="0 0 24 24"><path d="M22 2Q20 0 16 4l-3.5 3.5L3 5 1 7l8 5-4 5-3-.4L1 18l4 1 1 4 1.5-1-.5-3 5-4 5 8 2-2-2.5-9.5L20 8q4-4 2-6"/></svg><span id="label">Готуємось…</span></button><div id="hint"><b>Пробіл</b> Старт <b>← →</b> Поворот <b>↑ ↓</b> Висота <b>W / S</b> Швидкість</div></section>
-<dialog id="panel"><h2 id="heading">Як літати</h2><p>Натисни <b>«Злетіти»</b> або пробіл. Літачок набере висоту сам. Відпусти керування, щоб летіти рівно.</p><p><b>Клавіатура</b> · ← → поворот, ↑ ↓ висота, W / S швидкість. Пробіл запускає автопосадку. P — пауза, R — на старт.</p><p><b>Екран</b> · Веди синій джойстик у бік повороту, вгору або вниз. + і − змінюють швидкість.</p><p><b>Геймпад</b> · Лівий стік, RT / LT для швидкості, A для зльоту й посадки, Start для паузи.</p><button id="resume">Продовжити</button></dialog>
+<section id="actions" aria-label="Політ">
+  <div id="touch-hint" class="flight-hint">Веди пальцем по небу</div>
+  <div id="keyboard-hint" class="flight-hint"><b>Пробіл</b> Старт <b>← →</b> Поворот <b>↑ ↓</b> Висота <b>W / S</b> Швидкість</div>
+  <div id="flight-buttons">
+    <button id="minus" class="speed-control" aria-label="Повільніше" title="Повільніше" disabled>−</button>
+    <button id="go" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2Q20 0 16 4l-3.5 3.5L3 5 1 7l8 5-4 5-3-.4L1 18l4 1 1 4 1.5-1-.5-3 5-4 5 8 2-2-2.5-9.5L20 8q4-4 2-6"/></svg><span id="label">Готуємось…</span></button>
+    <button id="plus" class="speed-control" aria-label="Швидше" title="Швидше" disabled>+</button>
+  </div>
+</section>
+<dialog id="panel"><h2 id="heading">Як літати</h2><p>Натисни <b>«Злетіти»</b>. Замок стоїть праворуч від смуги. Кнопка <b>«Посадка»</b> поверне літачок на аеродром.</p><p><b>Екран</b> · Торкнися неба й потягни палець ліворуч чи праворуч, щоб повернути. Потягни вгору або вниз, щоб змінити висоту. Відпусти палець, щоб летіти рівно. + і − змінюють швидкість.</p><p><b>Клавіатура</b> · ← → поворот, ↑ ↓ висота, W / S швидкість. Пробіл — зліт і посадка. P — пауза, R — на старт.</p><p><b>Геймпад</b> · Лівий стік, RT / LT для швидкості, A для зльоту й посадки, Start для паузи.</p><button id="resume">Продовжити</button></dialog>
 <script>/*APP*/</script></html>

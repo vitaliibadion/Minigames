@@ -1,5 +1,17 @@
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const ease=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt))
+
+export function dragDirection(dx,dy){
+ const distance=Math.hypot(dx,dy)
+ if(distance<=8)return {x:0,y:0}
+ const strength=Math.min(1,(distance-8)/54)
+ return {x:dx/distance*strength,y:-dy/distance*strength}
+}
+
+export function changeSpeed(p,delta){
+ if(p.mode==='fly')p.throttle=clamp(p.throttle+delta,7,33)
+}
+
 export function start(){return {x:0,z:68,y:0,yaw:0,turn:0,roll:0,pitch:0,v:0,vy:0,throttle:19,mode:'ready',stage:0,edge:false,bump:0}}
 export function action(p){
  if(p.mode==='ready'){let z=p.z;Object.assign(p,start(),{mode:'launch',z,yaw:z < -35?Math.PI:0})}
@@ -26,7 +38,7 @@ export function step(p,dt,i,obstacles){
   p.v=Math.max(0,p.v-11*dt);speed=p.v;steer=climb=0
   if(p.v===0){Object.assign(p,start(),{z:p.z,x:p.x,yaw:p.yaw,mode:'ready'});return}
  }else{
-  p.throttle=clamp(p.throttle+i.power*14*dt,7,33)
+  changeSpeed(p,i.power*14*dt)
   if(dist>218)p.edge=true
   if(dist<188)p.edge=false
   if(p.edge){steer=clamp(angle(Math.atan2(-p.x,p.z)-p.yaw)*2,-1,1);speed=16;climb=Math.max(0,climb)}

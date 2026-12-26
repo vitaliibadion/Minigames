@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "our-little-arcade-";
-const CACHE = CACHE_PREFIX + "v13";
+const CACHE = CACHE_PREFIX + "v14";
 const LOCAL_PREVIEW = ["localhost", "127.0.0.1", "[::1]"].includes(self.location.hostname);
 const ASSETS = [
   "./",
@@ -11,6 +11,8 @@ const ASSETS = [
   "./core/storage.js",
   "./core/sound.js",
   "./games/index.js",
+  "./games/first-flight/game.js",
+  "./games/first-flight/cover.webp",
   "./games/carols/carols.css",
   "./games/carols/game.js",
   "./games/carols/lesson-data.js",
@@ -97,15 +99,18 @@ self.addEventListener("fetch", (event) => {
         const range = event.request.headers.get("Range");
         return range && event.request.destination === "audio" ? cachedAudioRange(cached, range) : cached;
       }
+      const flight = new URL("games/first-flight/Flight.html", self.registration.scope);
+      const flightDocument = event.request.url === flight.href;
       try {
         const response = await fetch(event.request);
         const logos = new URL("public/logos/", self.registration.scope);
-        if (response.ok && event.request.destination === "image" && event.request.url.startsWith(logos.href)) {
+        const logoImage = event.request.destination === "image" && event.request.url.startsWith(logos.href);
+        if (response.ok && (logoImage || flightDocument)) {
           event.waitUntil(cache.put(event.request, response.clone()).catch(() => {}));
         }
         return response;
       } catch {
-        if (event.request.mode === "navigate") return (await cache.match("./index.html")) ?? Response.error();
+        if (event.request.mode === "navigate" && !flightDocument) return (await cache.match("./index.html")) ?? Response.error();
         return Response.error();
       }
     })

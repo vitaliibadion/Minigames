@@ -1,5 +1,13 @@
 export const games = [
   {
+    id: "first-flight",
+    title: "Перший політ",
+    ownControls: true,
+    frameLayout: true,
+    events: new EventTarget(),
+    load: () => import("./first-flight/game.js"),
+  },
+  {
     id: "carols",
     title: "Колядки разом",
     ownControls: true,

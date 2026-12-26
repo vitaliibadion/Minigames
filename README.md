@@ -4,6 +4,7 @@ A zero-cost, child-friendly mini-game platform for a father and son to imagine, 
 
 ## What is included
 
+- **Перший політ**, a 3D flight over a toy airfield with an automatic takeoff and landing, with keyboard, touch and gamepad controls. Open with `?game=first-flight` in a browser with WebGL 2. Open it online once to cache the flight for offline play.
 - **Колядки разом**, picture-led singing lessons for «Щедрик» and «Нова радість стала». Listen to a short line, echo it at your own pace, and sing along. Open with `?game=carols` or jump to the five verses of «Нова радість стала» with `?game=carols&song=nova-radist-stala`. The latter uses a file chosen on the device and timed to the 2017 МАЛДІВИ performance with its original introduction (1:58). [«Щедрик» recording and attribution](assets/shchedryk/solomiya/ATTRIBUTION.md)
 
 - **Комікс-клуб**, a Ukrainian comic-style arcade with a large illustrated play card, a sticker shelf, and an idea workshop.
@@ -37,6 +38,8 @@ npm run preview
 ```
 
 Stop the dev server before previewing on the same port. `npm run build` writes a self-contained production site to `dist/`. The browser integration test runs when you open <http://127.0.0.1:4173/tests/browser/car-logos.html> on the dev server. It verifies the round, duplicate-click protection, the score in the leaderboard, and the catalog's speech calls using a test voice.
+
+The flight source and approved models are in [sources/first-flight](sources/first-flight/README.md). To update the simulator, run `npm ci` and `node build.mjs` there and copy the generated `Flight.html` to `games/first-flight/`. The club's regular build uses the bundled simulator.
 
 ## Car logo data and pronunciation
 

@@ -62,6 +62,19 @@ function renderHome(focusId) {
       </header>
 
       <main class="arcade-main">
+        <section class="mission-comic mission-comic--flight" aria-labelledby="flight-mission-title">
+          <div class="mission-copy">
+            <h2 id="flight-mission-title">Перший<br /> політ</h2>
+            <p class="mission-description">Злети на своєму літачку, політай над аеродромом і повернися на смугу.</p>
+          </div>
+          <div class="mission-art">
+            <img src="games/first-flight/cover.webp" width="800" height="800" alt="" />
+          </div>
+          <button class="mission-link" type="button" data-game="first-flight" aria-label="Грати в Перший політ">
+            <span class="play-button"><span aria-hidden="true">✈</span> Літати</span>
+          </button>
+        </section>
+
         <section class="mission-comic mission-comic--carols" aria-labelledby="carols-mission-title">
           <div class="mission-copy">
             <h2 id="carols-mission-title">Колядки<br /> разом</h2>
@@ -240,11 +253,12 @@ function openGame(gameId) {
   activeGame = game;
   document.title = `${game.title} · Комікс-клуб`;
   app.innerHTML = `
-    <main class="game-shell">
+    <main class="game-shell${game.frameLayout ? " game-shell--framed" : ""}">
       <nav class="game-toolbar" aria-label="Керування грою">
         <div class="game-toolbar__group">
           ${iconButton({ label: "До клубу", icon: "🏠", id: "game-home" })}
         </div>
+        ${game.frameLayout ? `<h1 class="game-toolbar__title">${game.title}</h1>` : ""}
         ${game.ownControls ? "" : `<div class="game-toolbar__group">
           ${iconButton({ label: "Почати спочатку", icon: "↻", id: "game-restart" })}
           ${iconButton({ label: "Пауза", icon: "⏸", id: "game-pause" })}
